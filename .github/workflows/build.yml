@@ -18,9 +18,14 @@ jobs:
           java-version: 17
 
       - uses: android-actions/setup-android@v3
+        with:
+          # Default action memasang paket "tools" yang sudah tidak ada -> build gagal. Kosongkan.
+          packages: ''
 
-      - name: Install NDK + CMake
-        run: sdkmanager --install "cmake;3.22.1" "ndk;26.1.10909125"
+      - name: Install SDK platform, build-tools, NDK, CMake
+        run: |
+          sdkmanager --install "platforms;android-35" "build-tools;35.0.0" "platform-tools" \
+            "cmake;3.22.1" "ndk;26.1.10909125"
 
       - uses: gradle/actions/setup-gradle@v4
         with:
