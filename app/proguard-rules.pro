@@ -1,0 +1,2 @@
+-keepclasseswithmembernames class * { native <methods>; }
+-keep class com.hitoya.renplay.runtime.host.NativeBridge { *; }
