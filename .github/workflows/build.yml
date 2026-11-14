@@ -6,6 +6,9 @@ on:
   pull_request:
   workflow_dispatch:
 
+env:
+  RENPY_VERSION: "8.5.3"
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -22,10 +25,27 @@ jobs:
           # Default action memasang paket "tools" yang sudah tidak ada -> build gagal. Kosongkan.
           packages: ''
 
-      - name: Install SDK platform, build-tools, NDK, CMake
+      - name: Install SDK platform + build-tools
+        run: sdkmanager --install "platforms;android-35" "build-tools;35.0.0" "platform-tools"
+
+      - name: Cache Ren'Py SDK
+        id: sdkcache
+        uses: actions/cache@v4
+        with:
+          path: renpy-sdk.zip
+          key: renpy-sdk-${{ env.RENPY_VERSION }}
+
+      - name: Download Ren'Py SDK
+        if: steps.sdkcache.outputs.cache-hit != 'true'
         run: |
-          sdkmanager --install "platforms;android-35" "build-tools;35.0.0" "platform-tools" \
-            "cmake;3.22.1" "ndk;26.1.10909125"
+          curl -fL --retry 3 -o renpy-sdk.zip \
+            "https://www.renpy.org/dl/${RENPY_VERSION}/renpy-${RENPY_VERSION}-sdk.zip"
+
+      - name: Prepare Ren'Py runtime (modul Android, private.mp3, assets)
+        run: |
+          unzip -q renpy-sdk.zip -d renpy-sdk
+          ls renpy-sdk
+          python3 tools/prepare_renpy.py "renpy-sdk/renpy-${RENPY_VERSION}-sdk" .
 
       - uses: gradle/actions/setup-gradle@v4
         with:
