@@ -38,7 +38,7 @@
             </intent-filter>
         </activity>
 
-        <!-- Runtime Ren'Py 8.x (Python 3) di proses terpisah -->
+        <!-- Ren'Py 8.x berjalan di proses terpisah ":game". Turunan PythonSDLActivity resmi Ren'Py. -->
         <activity
             android:name=".runtime.host.GameActivity"
             android:exported="false"
@@ -46,21 +46,10 @@
             android:launchMode="singleTask"
             android:taskAffinity="com.hitoya.renplay.game"
             android:screenOrientation="sensorLandscape"
-            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode|density"
+            android:alwaysRetainTaskState="true"
+            android:configChanges="layoutDirection|locale|orientation|uiMode|screenLayout|screenSize|smallestScreenSize|keyboard|keyboardHidden|navigation|density"
             android:resizeableActivity="false"
-            android:theme="@style/Theme.RenPlay.Game" />
-
-        <!-- Runtime Ren'Py 7.x (Python 2) di proses terpisah -->
-        <activity
-            android:name=".runtime.host.LegacyGameActivity"
-            android:exported="false"
-            android:process=":game_legacy"
-            android:launchMode="singleTask"
-            android:taskAffinity="com.hitoya.renplay.game"
-            android:screenOrientation="sensorLandscape"
-            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode|density"
-            android:resizeableActivity="false"
-            android:theme="@style/Theme.RenPlay.Game" />
+            android:theme="@android:style/Theme.NoTitleBar.Fullscreen" />
 
         <service
             android:name=".core.storage.GameImportService"
