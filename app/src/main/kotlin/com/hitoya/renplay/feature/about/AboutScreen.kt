@@ -1,0 +1,95 @@
+package com.hitoya.renplay.feature.about
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.hitoya.renplay.BuildConfig
+import com.hitoya.renplay.ui.i18n.LocalStr
+import com.hitoya.renplay.ui.theme.Neon
+
+@Composable
+fun AboutScreen() {
+    val s = LocalStr.current
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Spacer(Modifier.height(4.dp))
+        Text(s.aboutTitle, color = Neon.Cyan, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+
+        Card(
+            colors = CardDefaults.cardColors(containerColor = Neon.Surface),
+            border = BorderStroke(1.dp, Neon.Outline),
+            shape = RoundedCornerShape(14.dp),
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("REN'PLAY", color = Neon.Cyan, fontSize = 26.sp, fontWeight = FontWeight.Bold, letterSpacing = 3.sp)
+                Text(s.tagline, color = Neon.Text, fontSize = 13.sp)
+                Spacer(Modifier.height(6.dp))
+                InfoRow(s.developerLabel, "HITOYA Interactive")
+                InfoRow(s.versionLabel, BuildConfig.VERSION_NAME)
+                Text(s.poweredBy, color = Neon.Dim, fontSize = 12.sp)
+            }
+        }
+
+        Expandable(s.tosTitle, s.tosBody, s.expand, s.collapse, startOpen = false)
+        Expandable(s.licensesTitle, s.licensesBody, s.expand, s.collapse, startOpen = false)
+
+        Text(s.disclaimer, color = Neon.Dim, fontSize = 11.sp)
+        Spacer(Modifier.height(24.dp))
+    }
+}
+
+@Composable
+private fun InfoRow(label: String, value: String) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        Text(label, color = Neon.Dim, fontSize = 13.sp)
+        Text(value, color = Neon.Text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+    }
+}
+
+@Composable
+private fun Expandable(title: String, body: String, expand: String, collapse: String, startOpen: Boolean) {
+    var open by rememberSaveable(title) { mutableStateOf(startOpen) }
+    Card(
+        colors = CardDefaults.cardColors(containerColor = Neon.Surface),
+        border = BorderStroke(1.dp, Neon.Outline),
+        shape = RoundedCornerShape(14.dp),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(Modifier.padding(14.dp)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(title, color = Neon.Cyan, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                TextButton(onClick = { open = !open }) { Text(if (open) collapse else expand) }
+            }
+            if (open) {
+                Spacer(Modifier.height(6.dp))
+                Text(body, color = Neon.Text, fontSize = 12.sp, lineHeight = 18.sp)
+            }
+        }
+    }
+}
