@@ -8,3 +8,10 @@
 /app/.cxx/
 *.jks
 *.keystore
+
+# Dibuat oleh tools/prepare_renpy.py (jangan di-commit)
+/renpyandroid/
+/build/
+/app/src/main/assets/private.mp3
+/app/src/main/assets/x-renpy/
+/app/src/main/res/values/renpy_private.xml
