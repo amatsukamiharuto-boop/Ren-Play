@@ -104,7 +104,7 @@ object StrId : Str {
     override val navSettings = "Pengaturan"
     override val navAbout = "Tentang"
 
-    override val byDev = "oleh HITOYA Interactive"
+    override val byDev = "HITOYA Interactive"
     override val addFolder = "Tambah folder"
     override val emptyLibrary = "Belum ada game.\nTekan “Tambah folder” lalu pilih folder yang berisi game Ren'Py Anda."
     override val importToPlay = "Impor untuk bermain"
@@ -224,7 +224,7 @@ object StrEn : Str {
     override val navSettings = "Settings"
     override val navAbout = "About"
 
-    override val byDev = "by HITOYA Interactive"
+    override val byDev = " HITOYA Interactive"
     override val addFolder = "Add folder"
     override val emptyLibrary = "No games yet.\nTap “Add folder” and pick a folder that contains your Ren'Py game(s)."
     override val importToPlay = "Import to play"
