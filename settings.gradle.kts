@@ -14,3 +14,5 @@ dependencyResolutionManagement {
 }
 rootProject.name = "RenPlay"
 include(":app")
+// Dibuat oleh tools/prepare_renpy.py (salinan modul Android resmi Ren'Py).
+include(":renpyandroid")
