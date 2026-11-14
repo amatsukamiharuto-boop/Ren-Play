@@ -4,6 +4,7 @@ import android.os.Bundle
 import android.os.Process
 import android.view.KeyEvent
 import android.view.ViewGroup
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.ComposeView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.setViewTreeLifecycleOwner
@@ -15,6 +16,9 @@ import com.hitoya.renplay.feature.controls.HudState
 import com.hitoya.renplay.feature.controls.HudStore
 import com.hitoya.renplay.feature.launcher.HookInstaller
 import com.hitoya.renplay.runtime.bridge.CheatClient
+import com.hitoya.renplay.ui.i18n.LocalStr
+import com.hitoya.renplay.ui.i18n.strFor
+import com.hitoya.renplay.ui.theme.Neon
 import com.hitoya.renplay.ui.theme.RenPlayTheme
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -43,6 +47,7 @@ class GameActivity : PythonSDLActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         args = GameLaunchArgs.from(intent)
+        args?.let { Neon.apply(it.themeId, it.amoled) }
         super.onCreate(savedInstanceState)
         if (args == null) {
             finish()
@@ -61,10 +66,14 @@ class GameActivity : PythonSDLActivity() {
         nativeSetEnv("RENPLAY_SOCKET", socketPath)
         nativeSetEnv("RENPLAY_SAVEDIR", a.saveDir)
         nativeSetEnv("RENPLAY_GAMEDIR", a.workDir)
+        nativeSetEnv("RENPLAY_CHEAT", if (a.cheatEnabled) "1" else "0")
+        nativeSetEnv("RENPLAY_FPS", a.fps.toString())
     }
 
     private fun attachHud() {
+        val a = args ?: return
         val frame = mFrameLayout ?: return
+        val strs = strFor(a.lang)
         val owner = HudOwner().also { hudOwner = it }
         val decor = window.decorView
         decor.setViewTreeLifecycleOwner(owner)
@@ -75,7 +84,11 @@ class GameActivity : PythonSDLActivity() {
         val hud = HudState(HudStore(this))
         val compose = ComposeView(this).apply {
             setContent {
-                RenPlayTheme { GameHud(controller, hud) { code, down -> sendKey(code, down) } }
+                CompositionLocalProvider(LocalStr provides strs) {
+                    RenPlayTheme {
+                        GameHud(controller, hud, a.cheatEnabled) { code, down -> sendKey(code, down) }
+                    }
+                }
             }
         }
         frame.addView(
@@ -83,7 +96,7 @@ class GameActivity : PythonSDLActivity() {
             ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT),
         )
         owner.setState(Lifecycle.State.STARTED)
-        controller.start(socketPath)
+        if (a.cheatEnabled) controller.start(socketPath)
     }
 
     /** Meneruskan tombol virtual ke SDL seolah-olah dari keyboard. */
