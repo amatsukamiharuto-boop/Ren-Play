@@ -65,11 +65,10 @@ import com.hitoya.renplay.feature.controls.KeyPos
 import com.hitoya.renplay.feature.controls.VKey
 import com.hitoya.renplay.feature.controls.VirtualKeyButton
 import com.hitoya.renplay.feature.controls.dragToMove
+import com.hitoya.renplay.ui.i18n.LocalStr
 import com.hitoya.renplay.ui.theme.Neon
 import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
-
-private val TABS = listOf("Variables", "Skip", "Unlock", "Jump", "Choices", "HUD")
 
 private fun clamp01(v: Float) = v.coerceIn(0f, 0.95f)
 
@@ -81,8 +80,10 @@ private fun clamp01(v: Float) = v.coerceIn(0f, 0.95f)
 fun GameHud(
     controller: CheatController,
     hud: HudState,
+    cheatEnabled: Boolean,
     onKey: (keyCode: Int, down: Boolean) -> Unit,
 ) {
+    val s = LocalStr.current
     var dashboardOpen by remember { mutableStateOf(false) }
     var editMode by remember { mutableStateOf(false) }
     val hints by controller.hints.collectAsState()
@@ -121,7 +122,8 @@ fun GameHud(
             }
         }
 
-        // Tombol melayang (draggable, semi-transparan)
+        // Tombol melayang (draggable, semi-transparan) - hanya bila cheat aktif
+        if (cheatEnabled) {
         val tp = layout.trigger
         Box(
             modifier = Modifier
@@ -140,9 +142,10 @@ fun GameHud(
         ) {
             Text("HY", color = Neon.Cyan, fontWeight = FontWeight.Bold, fontSize = 14.sp)
         }
+        }
 
         // Petunjuk pilihan: tidak menangkap sentuhan (Box biasa)
-        if (hintsEnabled && hints.isNotEmpty() && !dashboardOpen) {
+        if (cheatEnabled && hintsEnabled && hints.isNotEmpty() && !dashboardOpen) {
             Column(
                 Modifier
                     .align(Alignment.TopCenter)
@@ -169,10 +172,10 @@ fun GameHud(
             Button(
                 onClick = { editMode = false; hud.persist() },
                 modifier = Modifier.align(Alignment.TopCenter).padding(top = 8.dp),
-            ) { Text("Done editing layout") }
+            ) { Text(s.doneEditing) }
         }
 
-        if (dashboardOpen && !editMode) {
+        if (cheatEnabled && dashboardOpen && !editMode) {
             Dashboard(
                 controller = controller,
                 hud = hud,
@@ -194,6 +197,7 @@ private fun Dashboard(
     onEditLayout: () -> Unit,
     modifier: Modifier,
 ) {
+    val s = LocalStr.current
     var tab by remember { mutableStateOf(0) }
     val status by controller.status.collectAsState()
 
@@ -205,12 +209,12 @@ private fun Dashboard(
     ) {
         Column(Modifier.padding(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("HiToYa Cheat Menu", color = Neon.Cyan, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                Text(if (connected) "● connected" else "○ waiting for game…", color = if (connected) Neon.Cyan else Neon.Dim, fontSize = 11.sp)
+                Text(s.hudMenuTitle, color = Neon.Cyan, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                Text(if (connected) s.hudConnected else s.hudWaiting, color = if (connected) Neon.Cyan else Neon.Dim, fontSize = 11.sp)
                 IconButton(onClick = onClose) { Icon(Icons.Default.Close, contentDescription = "Close", tint = Neon.Text) }
             }
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                TABS.forEachIndexed { i, t -> FilterChip(selected = tab == i, onClick = { tab = i }, label = { Text(t) }) }
+                s.tabs.forEachIndexed { i, t -> FilterChip(selected = tab == i, onClick = { tab = i }, label = { Text(t) }) }
             }
             Spacer(Modifier.height(8.dp))
             Box(Modifier.weight(1f)) {
@@ -230,21 +234,23 @@ private fun Dashboard(
 
 @Composable
 private fun VariablesTab(c: CheatController) {
+    val s = LocalStr.current
     val vars by c.vars.collectAsState()
     var filter by remember { mutableStateOf("") }
     LaunchedEffect(filter) { delay(250); c.refreshVars(filter) }
     Column {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            OutlinedTextField(filter, { filter = it }, label = { Text("Search variable") }, singleLine = true, modifier = Modifier.weight(1f))
+            OutlinedTextField(filter, { filter = it }, label = { Text(s.searchVar) }, singleLine = true, modifier = Modifier.weight(1f))
             IconButton(onClick = { c.refreshVars(filter) }) { Icon(Icons.Default.Refresh, contentDescription = "Refresh", tint = Neon.Cyan) }
         }
-        if (vars.isEmpty()) Text("No editable variables found yet. Start or load a game first.", color = Neon.Dim, fontSize = 12.sp)
+        if (vars.isEmpty()) Text(s.noVars, color = Neon.Dim, fontSize = 12.sp)
         LazyColumn { items(vars, key = { it.name }) { v -> VarRow(v) { value -> c.setVar(v, value) } } }
     }
 }
 
 @Composable
 private fun VarRow(v: VarEntry, onSet: (String) -> Unit) {
+    val s = LocalStr.current
     var text by remember(v.value) { mutableStateOf(v.value) }
     val numeric = v.type == "int" || v.type == "float"
     Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -264,7 +270,7 @@ private fun VarRow(v: VarEntry, onSet: (String) -> Unit) {
                 keyboardOptions = KeyboardOptions(keyboardType = if (numeric) KeyboardType.Number else KeyboardType.Text),
             )
             if (numeric) TextButton(onClick = { onSet(shift(v, 1.0)) }) { Text("+1") }
-            Button(onClick = { onSet(text) }) { Text("Set") }
+            Button(onClick = { onSet(text) }) { Text(s.btnSet) }
         }
     }
 }
@@ -284,39 +290,42 @@ private fun SwitchRow(label: String, checked: Boolean, onChange: (Boolean) -> Un
 
 @Composable
 private fun SkipTab(c: CheatController) {
+    val s = LocalStr.current
     val turbo by c.turbo.collectAsState()
     val unseen by c.skipUnseen.collectAsState()
     val after by c.skipAfterChoices.collectAsState()
     Column {
-        SwitchRow("Turbo skip (ignore skip locks)", turbo) { c.turbo.value = it; c.applySkip() }
-        SwitchRow("Skip unread text", unseen) { c.skipUnseen.value = it; c.applySkip() }
-        SwitchRow("Keep skipping after choices", after) { c.skipAfterChoices.value = it; c.applySkip() }
-        Text("Tip: the on-screen Tab button toggles skipping.", color = Neon.Dim, fontSize = 11.sp)
+        SwitchRow(s.skipTurbo, turbo) { c.turbo.value = it; c.applySkip() }
+        SwitchRow(s.skipUnseen, unseen) { c.skipUnseen.value = it; c.applySkip() }
+        SwitchRow(s.skipAfter, after) { c.skipAfterChoices.value = it; c.applySkip() }
+        Text(s.skipTip, color = Neon.Dim, fontSize = 11.sp)
     }
 }
 
 @Composable
 private fun UnlockTab(c: CheatController) {
+    val s = LocalStr.current
     val flags by c.persistentFlags.collectAsState()
     LaunchedEffect(Unit) { c.refreshPersistent() }
     Column {
-        Button(onClick = { c.unlockAll(false) }, modifier = Modifier.fillMaxWidth()) { Text("Unlock gallery, music room & replays") }
-        OutlinedButton(onClick = { c.unlockAll(true) }, modifier = Modifier.fillMaxWidth()) { Text("…and enable every persistent flag") }
+        Button(onClick = { c.unlockAll(false) }, modifier = Modifier.fillMaxWidth()) { Text(s.unlockMain) }
+        OutlinedButton(onClick = { c.unlockAll(true) }, modifier = Modifier.fillMaxWidth()) { Text(s.unlockFlags) }
         Spacer(Modifier.height(8.dp))
-        Text("Persistent flags", color = Neon.Dim, fontSize = 11.sp)
+        Text(s.persistentFlags, color = Neon.Dim, fontSize = 11.sp)
         LazyColumn { items(flags, key = { it.name }) { v -> VarRow(v) { value -> c.setPersistent(v, value) } } }
     }
 }
 
 @Composable
 private fun JumpTab(c: CheatController, onClose: () -> Unit) {
+    val s = LocalStr.current
     val labels by c.labels.collectAsState()
     var filter by remember { mutableStateOf("") }
     var pending by remember { mutableStateOf<LabelEntry?>(null) }
     LaunchedEffect(Unit) { c.refreshLabels() }
     val shown = remember(labels, filter) { labels.filter { it.name.contains(filter, ignoreCase = true) } }
     Column {
-        OutlinedTextField(filter, { filter = it }, label = { Text("Search label") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(filter, { filter = it }, label = { Text(s.searchLabel) }, singleLine = true, modifier = Modifier.fillMaxWidth())
         LazyColumn {
             items(shown, key = { it.name }) { l ->
                 Column(Modifier.fillMaxWidth().padding(vertical = 6.dp).pointerInput(l) { detectTapGestures(onTap = { pending = l }) }) {
@@ -329,21 +338,22 @@ private fun JumpTab(c: CheatController, onClose: () -> Unit) {
     pending?.let { l ->
         AlertDialog(
             onDismissRequest = { pending = null },
-            title = { Text("Jump to “${l.name}”?") },
-            text = { Text("Unsaved progress in the current scene will be lost.") },
-            confirmButton = { TextButton(onClick = { c.jump(l.name); pending = null; onClose() }) { Text("Jump") } },
-            dismissButton = { TextButton(onClick = { pending = null }) { Text("Cancel") } },
+            title = { Text(s.jumpTitle(l.name)) },
+            text = { Text(s.jumpBody) },
+            confirmButton = { TextButton(onClick = { c.jump(l.name); pending = null; onClose() }) { Text(s.btnJump) } },
+            dismissButton = { TextButton(onClick = { pending = null }) { Text(s.cancel) } },
         )
     }
 }
 
 @Composable
 private fun ChoicesTab(c: CheatController) {
+    val s = LocalStr.current
     val enabled by c.hintsEnabled.collectAsState()
     val hints by c.hints.collectAsState()
     Column {
-        SwitchRow("Highlight choices that change variables", enabled) { c.hintsEnabled.value = it }
-        Text("Hints appear at the top of the screen while a choice menu is showing (★ = changes a variable).", color = Neon.Dim, fontSize = 11.sp)
+        SwitchRow(s.choicesSwitch, enabled) { c.hintsEnabled.value = it }
+        Text(s.choicesInfo, color = Neon.Dim, fontSize = 11.sp)
         Spacer(Modifier.height(8.dp))
         hints.forEach {
             Text((if (it.effects.isEmpty()) "• " else "★ ") + it.caption + if (it.effects.isEmpty()) "" else "  →  " + it.effects.joinToString(", "), color = Neon.Text, fontSize = 12.sp)
@@ -353,24 +363,25 @@ private fun ChoicesTab(c: CheatController) {
 
 @Composable
 private fun HudTab(hud: HudState, onEditLayout: () -> Unit) {
+    val s = LocalStr.current
     var presetName by remember { mutableStateOf("") }
     val layout = hud.layout
     Column(Modifier.fillMaxWidth()) {
-        SwitchRow("Show virtual keys", layout.keysVisible) { hud.layout = layout.copy(keysVisible = it) }
-        Text("Opacity", color = Neon.Dim, fontSize = 11.sp)
+        SwitchRow(s.showKeys, layout.keysVisible) { hud.layout = layout.copy(keysVisible = it) }
+        Text(s.opacity, color = Neon.Dim, fontSize = 11.sp)
         Slider(value = layout.opacity, onValueChange = { hud.layout = layout.copy(opacity = it) }, valueRange = 0.2f..1f)
-        Text("Scale", color = Neon.Dim, fontSize = 11.sp)
+        Text(s.scale, color = Neon.Dim, fontSize = 11.sp)
         Slider(value = layout.scale, onValueChange = { hud.layout = layout.copy(scale = it) }, valueRange = 0.6f..1.6f)
-        Button(onClick = onEditLayout) { Text("Move buttons…") }
+        Button(onClick = onEditLayout) { Text(s.moveButtons) }
         Spacer(Modifier.height(8.dp))
-        Text("Presets (active: ${hud.presetName})", color = Neon.Dim, fontSize = 11.sp)
+        Text(s.presetsActive(hud.presetName), color = Neon.Dim, fontSize = 11.sp)
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             hud.presets.forEach { p -> FilterChip(selected = p == hud.presetName, onClick = { hud.loadPreset(p) }, label = { Text(p) }) }
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
-            OutlinedTextField(presetName, { presetName = it }, label = { Text("Preset name") }, singleLine = true, modifier = Modifier.weight(1f))
+            OutlinedTextField(presetName, { presetName = it }, label = { Text(s.presetName) }, singleLine = true, modifier = Modifier.weight(1f))
             Spacer(Modifier.width(8.dp))
-            Button(onClick = { hud.saveAs(presetName); presetName = "" }) { Text("Save") }
+            Button(onClick = { hud.saveAs(presetName); presetName = "" }) { Text(s.btnSave) }
         }
     }
 }
