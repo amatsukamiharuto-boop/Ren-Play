@@ -27,6 +27,11 @@ init 1999 python in hitoya_cheat:
 
     SOCK_PATH = os.environ.get("RENPLAY_SOCKET")
     SAVE_DIR = os.environ.get("RENPLAY_SAVEDIR")
+    CHEAT_ON = os.environ.get("RENPLAY_CHEAT", "1") != "0"
+    try:
+        FPS = int(os.environ.get("RENPLAY_FPS", "0") or 0)
+    except ValueError:
+        FPS = 0
 
     _INT = (int,)
     _STR = (str,)
@@ -47,6 +52,17 @@ init 1999 python in hitoya_cheat:
                 os.makedirs(SAVE_DIR)
             renpy.config.savedir = SAVE_DIR
             renpy.config.save_directory = None
+        except Exception:
+            pass
+
+    ## ------------------------------------------------------------------ batas FPS (eksperimental)
+    if FPS > 0:
+        try:
+            renpy.config.framerate = FPS
+        except Exception:
+            pass
+        try:
+            renpy.store.preferences.gl_framerate = FPS
         except Exception:
             pass
 
@@ -319,7 +335,7 @@ init 1999 python in hitoya_cheat:
 
     ## Rekam item menu yang sedang tampil (tanpa mengubah labelnya).
     try:
-        _orig_menu = getattr(renpy.store, "menu", None)
+        _orig_menu = getattr(renpy.store, "menu", None) if CHEAT_ON else None
         if _orig_menu is not None and not getattr(_orig_menu, "_hitoya_wrapped", False):
             def _menu_wrapper(items, *args, **kwargs):
                 try:
@@ -395,9 +411,10 @@ init 1999 python in hitoya_cheat:
         except Exception:
             pass
 
-    renpy.config.periodic_callbacks.append(_periodic)
+    if CHEAT_ON:
+        renpy.config.periodic_callbacks.append(_periodic)
 
-    if SOCK_PATH and not renpy.session.get("hitoya_cheat_started"):
+    if CHEAT_ON and SOCK_PATH and not renpy.session.get("hitoya_cheat_started"):
         renpy.session["hitoya_cheat_started"] = True
         _srv_thread = threading.Thread(target=_serve)
         _srv_thread.daemon = True
