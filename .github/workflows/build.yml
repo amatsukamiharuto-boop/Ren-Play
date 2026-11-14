@@ -29,23 +29,60 @@ jobs:
         run: sdkmanager --install "platforms;android-35" "build-tools;35.0.0" "platform-tools"
 
       - name: Cache Ren'Py SDK
-        id: sdkcache
         uses: actions/cache@v4
         with:
           path: renpy-sdk.zip
           key: renpy-sdk-${{ env.RENPY_VERSION }}
 
       - name: Download Ren'Py SDK
-        if: steps.sdkcache.outputs.cache-hit != 'true'
         run: |
-          curl -fL --retry 3 -o renpy-sdk.zip \
-            "https://www.renpy.org/dl/${RENPY_VERSION}/renpy-${RENPY_VERSION}-sdk.zip"
+          if [ ! -f renpy-sdk.zip ]; then
+            curl -fL --retry 3 -o renpy-sdk.zip \
+              "https://www.renpy.org/dl/${RENPY_VERSION}/renpy-${RENPY_VERSION}-sdk.zip"
+          fi
+          rm -rf renpy-sdk && unzip -q renpy-sdk.zip -d renpy-sdk
+          SDK="renpy-sdk/renpy-${RENPY_VERSION}-sdk"
+          echo "== isi SDK:"; ls "$SDK"
+          echo "== isi rapt di SDK:"; ls "$SDK/rapt" 2>/dev/null || echo "(tidak ada)"
+
+      - name: Get RAPT (dari SDK, atau dari GitHub Release repo ini)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          SDK="renpy-sdk/renpy-${RENPY_VERSION}-sdk"
+          if [ -d "$SDK/rapt/prototype/renpyandroid" ]; then
+            echo "RAPT sudah ada di SDK."
+            exit 0
+          fi
+
+          rm -rf rapt-dl rapt-extract && mkdir rapt-dl
+          echo "RAPT tidak ada di SDK. Mengambil rapt.zip dari Release rapt-${RENPY_VERSION} ..."
+          if gh release download "rapt-${RENPY_VERSION}" --repo "$GITHUB_REPOSITORY" --pattern "rapt.zip" --dir rapt-dl; then
+            echo "OK: dari GitHub Release."
+          else
+            echo "Release tidak ada; mencoba renpy.org ..."
+            curl -fL --retry 3 -o rapt-dl/rapt.zip \
+              "https://www.renpy.org/dl/${RENPY_VERSION}/renpy-${RENPY_VERSION}-rapt.zip" || {
+              echo "ERROR: RAPT tidak ditemukan."
+              echo "Buat Release dengan tag rapt-${RENPY_VERSION} dan lampirkan rapt.zip (zip dari folder rapt di PC)."
+              exit 1
+            }
+          fi
+
+          unzip -q rapt-dl/rapt.zip -d rapt-extract
+          echo "== isi rapt.zip:"; ls rapt-extract
+          P=$(find rapt-extract -type d -path '*/prototype/renpyandroid' | head -1)
+          if [ -z "$P" ]; then
+            echo "ERROR: prototype/renpyandroid tidak ditemukan di rapt.zip"; find rapt-extract -maxdepth 3 | head -50; exit 1
+          fi
+          RAPT_ROOT=$(dirname "$(dirname "$P")")
+          echo "RAPT root: $RAPT_ROOT"
+          rm -rf "$SDK/rapt"
+          cp -r "$RAPT_ROOT" "$SDK/rapt"
+          ls "$SDK/rapt"
 
       - name: Prepare Ren'Py runtime (modul Android, private.mp3, assets)
-        run: |
-          unzip -q renpy-sdk.zip -d renpy-sdk
-          ls renpy-sdk
-          python3 tools/prepare_renpy.py "renpy-sdk/renpy-${RENPY_VERSION}-sdk" .
+        run: python3 tools/prepare_renpy.py "renpy-sdk/renpy-${RENPY_VERSION}-sdk" .
 
       - uses: gradle/actions/setup-gradle@v4
         with:
