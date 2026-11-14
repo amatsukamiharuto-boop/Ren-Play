@@ -10,8 +10,8 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import com.hitoya.renplay.core.storage.GameImportService
 import com.hitoya.renplay.feature.launcher.LaunchCoordinator
-import com.hitoya.renplay.feature.library.LibraryScreen
-import com.hitoya.renplay.ui.theme.RenPlayTheme
+import com.hitoya.renplay.feature.settings.SettingsStore
+import com.hitoya.renplay.ui.AppRoot
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 
@@ -19,9 +19,10 @@ import javax.inject.Inject
 class MainActivity : ComponentActivity() {
 
     @Inject lateinit var coordinator: LaunchCoordinator
+    @Inject lateinit var settingsStore: SettingsStore
 
     private val notificationPermission =
-        registerForActivityResult(ActivityResultContracts.RequestPermission()) { /* optional */ }
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { /* opsional */ }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -31,14 +32,15 @@ class MainActivity : ComponentActivity() {
         ) {
             notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
-        setContent { RenPlayTheme { LibraryScreen() } }
+        setContent { AppRoot() }
     }
 
     override fun onStart() {
         super.onStart()
-        // Kembali dari game: salin save dari salinan kerja ke folder game asli.
-        coordinator.consumePendingSync()?.let {
-            GameImportService.start(this, GameImportService.ACTION_SYNC_SAVES, it)
+        // Kembali dari game: salin save ke folder game asli (hanya jika fitur penyimpanan aktif).
+        val pending = coordinator.consumePendingSync() ?: return
+        if (settingsStore.settings.value.saveSync) {
+            GameImportService.start(this, GameImportService.ACTION_SYNC_SAVES, pending)
         }
     }
 }
