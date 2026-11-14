@@ -17,15 +17,8 @@ android {
         versionCode = 1
         versionName = "1.0.0"
 
+        // librenpython.so tersedia untuk arm64-v8a, armeabi-v7a, x86_64; kita hanya kirim ARM.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
-        externalNativeBuild { cmake { cppFlags += "-std=c++17" } }
-    }
-
-    externalNativeBuild {
-        cmake {
-            path = file("src/main/cpp/CMakeLists.txt")
-            version = "3.22.1"
-        }
     }
 
     buildTypes {
@@ -47,11 +40,22 @@ android {
         buildConfig = true
     }
 
-    // Library Python/SDL runtime harus diekstrak ke nativeLibraryDir (dimuat lewat dlopen).
+    // Library Python/SDL harus diekstrak ke nativeLibraryDir (dimuat lewat dlopen).
     packaging { jniLibs { useLegacyPackaging = true } }
+
+    // Sama seperti build Android resmi Ren'Py: jangan kompres asset media (dibaca langsung).
+    androidResources {
+        noCompress += listOf(
+            "mp3", "mp2", "ogg", "opus", "flac", "ogv", "avi", "mpg", "webm", "mkv", "mp4",
+            "png", "jpg", "jpeg", "webp", "avif", "rpyc", "rpymc", "rpyb",
+        )
+    }
 }
 
 dependencies {
+    // Modul Android resmi Ren'Py (SDL + PythonSDLActivity + librenpython.so), dibuat oleh tools/prepare_renpy.py
+    implementation(project(":renpyandroid"))
+
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)
