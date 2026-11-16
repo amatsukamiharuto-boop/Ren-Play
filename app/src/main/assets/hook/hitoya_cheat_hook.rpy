@@ -66,6 +66,39 @@ init 1999 python in hitoya_cheat:
         except Exception:
             pass
 
+    ## ------------------------------------------------------------------ ikon game untuk pustaka
+    ICON_OUT = os.environ.get("RENPLAY_ICON_OUT")
+
+    def _export_icon():
+        if not ICON_OUT:
+            return
+        try:
+            if os.path.isfile(ICON_OUT) and os.path.getsize(ICON_OUT) > 0:
+                return
+            names = []
+            wi = getattr(renpy.config, "window_icon", None)
+            if wi:
+                names.append(wi)
+            names.extend(["gui/window_icon.png", "icon.png"])
+            for n in names:
+                try:
+                    f = renpy.loader.load(n)
+                    data = f.read()
+                    f.close()
+                except Exception:
+                    continue
+                if data and len(data) < 4000000:
+                    d = os.path.dirname(ICON_OUT)
+                    if d and not os.path.isdir(d):
+                        os.makedirs(d)
+                    with open(ICON_OUT, "wb") as out:
+                        out.write(data)
+                    return
+        except Exception:
+            pass
+
+    _export_icon()
+
     ## ------------------------------------------------------------------ helpers
     def _type_of(v):
         if isinstance(v, bool):
@@ -112,6 +145,8 @@ init 1999 python in hitoya_cheat:
         return box.get("r")
 
     def _periodic():
+        if _locks:
+            _apply_locks()
         with _lock:
             jobs = list(_queue)
             del _queue[:]
@@ -128,33 +163,206 @@ init 1999 python in hitoya_cheat:
     def _cmd_ping(a):
         return {"version": getattr(renpy, "version_only", "?")}
 
+    ## ---- path variabel: name, obj.attr, list[0], dict['k'] -------------------------------
+    _PATH_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*|\[\d+\]|\['[^'\\]*'\])*$")
+    _TOKEN_RE = re.compile(r"\.([A-Za-z_][A-Za-z0-9_]*)|\[(\d+)\]|\['([^'\\]*)'\]")
+
+    def _step(obj, tok):
+        if tok.group(1):
+            return getattr(obj, tok.group(1))
+        if tok.group(2) is not None:
+            return obj[int(tok.group(2))]
+        return obj[tok.group(3)]
+
+    def _resolve(path):
+        """Kembalikan (wadah, kunci, jenis) untuk path; jenis: 'attr' atau 'item'."""
+        if not _PATH_RE.match(path):
+            raise ValueError("Invalid path")
+        base = re.match(r"^[A-Za-z_][A-Za-z0-9_]*", path).group(0)
+        if base.startswith("_"):
+            raise ValueError("Invalid path")
+        rest = path[len(base):]
+        if not rest:
+            return (renpy.store, base, "attr")
+        obj = getattr(renpy.store, base)
+        toks = list(_TOKEN_RE.finditer(rest))
+        for t in toks[:-1]:
+            obj = _step(obj, t)
+        last = toks[-1]
+        if last.group(1):
+            return (obj, last.group(1), "attr")
+        if last.group(2) is not None:
+            return (obj, int(last.group(2)), "item")
+        return (obj, last.group(3), "item")
+
+    def _get_path(path):
+        cont, key, kind = _resolve(path)
+        return getattr(cont, key) if kind == "attr" else cont[key]
+
+    def _set_path(path, val):
+        cont, key, kind = _resolve(path)
+        if kind == "attr":
+            setattr(cont, key, val)
+        else:
+            cont[key] = val
+
+    def _is_user_object(o):
+        mod = getattr(type(o), "__module__", "") or ""
+        return mod == "store" or mod.startswith("store.")
+
+    def _walk(prefix, obj, depth, out, seen):
+        if len(out) >= 4000:
+            return
+        t = _type_of(obj)
+        if t is not None:
+            if t == "float" and (obj != obj or obj in (float("inf"), float("-inf"))):
+                return
+            out.append({"name": prefix, "type": t, "value": obj})
+            return
+        if depth >= 3:
+            return
+        oid = id(obj)
+        if oid in seen:
+            return
+        if isinstance(obj, list):
+            seen.add(oid)
+            for i, v in enumerate(list(obj)[:80]):
+                _walk("%s[%d]" % (prefix, i), v, depth + 1, out, seen)
+        elif isinstance(obj, dict):
+            seen.add(oid)
+            for k in list(obj.keys())[:80]:
+                if isinstance(k, _STR) and "'" not in k and "\\" not in k:
+                    _walk("%s['%s']" % (prefix, k), obj[k], depth + 1, out, seen)
+        elif _is_user_object(obj):
+            seen.add(oid)
+            d = getattr(obj, "__dict__", None)
+            if d:
+                for k in list(d.keys()):
+                    if isinstance(k, _STR) and not k.startswith("_"):
+                        _walk("%s.%s" % (prefix, k), d[k], depth + 1, out, seen)
+
     def _cmd_list_vars(a):
-        flt = (a.get("filter") or "").lower()
         out = []
+        seen = set()
         for k, v in list(vars(renpy.store).items()):
             if k.startswith("_") or k in BASELINE:
                 continue
-            t = _type_of(v)
-            if t is None:
-                continue
-            if flt and flt not in k.lower():
-                continue
-            out.append({"name": k, "type": t, "value": v})
+            _walk(k, v, 0, out, seen)
         out.sort(key=lambda o: o["name"])
-        return out[:1000]
+        return out
 
     def _cmd_set_var(a):
-        name = str(a["name"])
-        if not _valid_name(name):
-            raise ValueError("Invalid variable name")
+        path = a["name"]
         val = _parse(a.get("type"), a.get("value"))
 
         def apply():
-            setattr(renpy.store, name, val)
+            _set_path(path, val)
             renpy.restart_interaction()
 
         _run_main(apply)
-        return {"name": name}
+        return {"name": path}
+
+    ## ---- kunci nilai (variabel dijaga tetap) -----------------------------------------------
+    _locks = {}
+
+    def _apply_locks():
+        for path, want in list(_locks.items()):
+            try:
+                if _get_path(path) != want:
+                    _set_path(path, want)
+            except Exception:
+                pass
+
+    def _cmd_lock_var(a):
+        path = a["name"]
+        if a.get("on"):
+            val = _parse(a.get("type"), a.get("value"))
+
+            def apply():
+                _set_path(path, val)
+                _locks[path] = val
+
+            _run_main(apply)
+        else:
+            _locks.pop(path, None)
+        return {"name": path}
+
+    def _cmd_list_locks(a):
+        return sorted(_locks.keys())
+
+    ## ---- skip dengan menahan jari --------------------------------------------------------------
+    def _cmd_skip_hold(a):
+        on = bool(a.get("on"))
+        unseen = bool(a.get("unseen", True))
+
+        def apply():
+            prefs = renpy.store.preferences
+            if on:
+                if "orig_unseen" not in _state:
+                    _state["orig_unseen"] = prefs.skip_unseen
+                if unseen:
+                    prefs.skip_unseen = True
+                renpy.config.allow_skipping = True
+                renpy.config.fast_skipping = True
+                renpy.store._skipping = True
+                renpy.config.skipping = "fast"
+            else:
+                renpy.config.skipping = None
+                if "orig_unseen" in _state:
+                    prefs.skip_unseen = _state.pop("orig_unseen")
+            renpy.restart_interaction()
+
+        _run_main(apply, timeout=2.0)
+        return {"on": on}
+
+    ## ---- preferensi game ---------------------------------------------------------------------------
+    def _cmd_get_prefs(a):
+        p = renpy.store.preferences
+        return {
+            "text_cps": int(getattr(p, "text_cps", 0) or 0),
+            "afm_time": float(getattr(p, "afm_time", 15) or 0),
+            "afm_enable": bool(getattr(p, "afm_enable", False)),
+            "transitions": int(getattr(p, "transitions", 2)),
+            "rollback": bool(renpy.config.rollback_enabled),
+        }
+
+    def _cmd_set_prefs(a):
+        def apply():
+            p = renpy.store.preferences
+            if "text_cps" in a:
+                p.text_cps = int(a["text_cps"])
+            if "afm_time" in a:
+                p.afm_time = float(a["afm_time"])
+            if "afm_enable" in a:
+                p.afm_enable = bool(a["afm_enable"])
+            if "transitions" in a:
+                p.transitions = int(a["transitions"])
+            if "rollback" in a:
+                renpy.config.rollback_enabled = bool(a["rollback"])
+            renpy.restart_interaction()
+
+        _run_main(apply)
+        return {}
+
+    ## ---- konsol Python -------------------------------------------------------------------------------
+    def _cmd_run_code(a):
+        code = a.get("code") or ""
+
+        def apply():
+            g = renpy.store.__dict__
+            try:
+                try:
+                    r = eval(compile(code, "<console>", "eval"), g)
+                    out = repr(r)
+                except SyntaxError:
+                    exec(compile(code, "<console>", "exec"), g)
+                    out = ""
+                renpy.restart_interaction()
+                return {"ok": True, "out": out[:2000]}
+            except Exception as e:
+                return {"ok": False, "out": ("%s: %s" % (type(e).__name__, e))[:2000]}
+
+        return _run_main(apply, timeout=8.0)
 
     def _persistent_items():
         p = renpy.game.persistent
@@ -356,6 +564,12 @@ init 1999 python in hitoya_cheat:
         "ping": _cmd_ping,
         "list_vars": _cmd_list_vars,
         "set_var": _cmd_set_var,
+        "lock_var": _cmd_lock_var,
+        "list_locks": _cmd_list_locks,
+        "skip_hold": _cmd_skip_hold,
+        "get_prefs": _cmd_get_prefs,
+        "set_prefs": _cmd_set_prefs,
+        "run_code": _cmd_run_code,
         "list_persistent": _cmd_list_persistent,
         "set_persistent": _cmd_set_persistent,
         "list_labels": _cmd_list_labels,
@@ -411,10 +625,9 @@ init 1999 python in hitoya_cheat:
         except Exception:
             pass
 
-    if CHEAT_ON:
-        renpy.config.periodic_callbacks.append(_periodic)
+    renpy.config.periodic_callbacks.append(_periodic)
 
-    if CHEAT_ON and SOCK_PATH and not renpy.session.get("hitoya_cheat_started"):
+    if SOCK_PATH and not renpy.session.get("hitoya_cheat_started"):
         renpy.session["hitoya_cheat_started"] = True
         _srv_thread = threading.Thread(target=_serve)
         _srv_thread.daemon = True
