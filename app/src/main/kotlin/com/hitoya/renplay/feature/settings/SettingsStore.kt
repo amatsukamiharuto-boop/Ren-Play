@@ -19,6 +19,10 @@ data class AppSettings(
     val saveSync: Boolean = true,
     /** 0 = otomatis, selain itu batas FPS. */
     val fps: Int = 0,
+    /** Tahan jari di layar game = skip. */
+    val holdSkip: Boolean = true,
+    /** Lama menahan (ms) sebelum skip aktif. */
+    val holdMs: Int = 450,
 ) {
     companion object {
         fun defaultLang(): String = if (Locale.getDefault().language in setOf("in", "id")) "id" else "en"
@@ -43,6 +47,8 @@ class SettingsStore @Inject constructor(@ApplicationContext ctx: Context) {
             cheatEnabled = prefs.getBoolean("cheatEnabled", d.cheatEnabled),
             saveSync = prefs.getBoolean("saveSync", d.saveSync),
             fps = prefs.getInt("fps", d.fps),
+            holdSkip = prefs.getBoolean("holdSkip", d.holdSkip),
+            holdMs = prefs.getInt("holdMs", d.holdMs),
         )
     }
 
@@ -56,6 +62,8 @@ class SettingsStore @Inject constructor(@ApplicationContext ctx: Context) {
             .putBoolean("cheatEnabled", n.cheatEnabled)
             .putBoolean("saveSync", n.saveSync)
             .putInt("fps", n.fps)
+            .putBoolean("holdSkip", n.holdSkip)
+            .putInt("holdMs", n.holdMs)
             .apply()
     }
 }
