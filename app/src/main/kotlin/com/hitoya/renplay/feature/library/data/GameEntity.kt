@@ -14,18 +14,14 @@ data class GameEntity(
     @PrimaryKey val id: String,
     val title: String,
     val version: String?,
-    /** URI pohon SAF yang dipilih user (izin dipersist). */
-    val rootUri: String,
-    /** Path relatif game di dalam rootUri ("" jika root itu sendiri game). */
-    val relPath: String,
-    /** Salinan kerja di penyimpanan aplikasi; null jika belum diimpor. */
-    val workDir: String?,
+    /** Path folder game (berisi game/), dimainkan langsung tanpa disalin. */
+    val path: String,
+    /** Lokasi ikon (file mungkin belum ada; hook mengisinya setelah game pertama dijalankan). */
     val thumbPath: String?,
     /** Versi mayor Ren'Py terdeteksi (7 / 8), 0 = tidak diketahui. */
     val renpyMajor: Int,
     /** 0 = otomatis, 7 atau 8 = dipaksa user. */
     val runtimeOverride: Int,
-    val importedAt: Long?,
     val lastPlayedAt: Long?,
 ) {
     val effectiveMajor: Int
@@ -51,7 +47,7 @@ interface GameDao {
     suspend fun delete(id: String)
 }
 
-@Database(entities = [GameEntity::class], version = 1, exportSchema = false)
+@Database(entities = [GameEntity::class], version = 2, exportSchema = false)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun gameDao(): GameDao
 }
