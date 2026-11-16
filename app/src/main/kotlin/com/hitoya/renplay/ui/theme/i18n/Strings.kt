@@ -14,24 +14,23 @@ interface Str {
     val byDev: String
     val addFolder: String
     val emptyLibrary: String
-    val importToPlay: String
     val play: String
-    val retryImport: String
-    val notImported: String
     val manualSuffix: String
     val runtimeAuto: String
     val runtime7: String
     val runtime8: String
-    val syncSavesNow: String
     val remove: String
     val cancel: String
     fun removeTitle(title: String): String
     val removeBody: String
     fun foundGames(n: Int): String
     val noGameFound: String
-    val syncingSaves: String
-    val needImport: String
+    val badFolder: String
+    val folderMissing: String
     val unsupported7: String
+    val storageTitle: String
+    val storageBody: String
+    val storageGrant: String
 
     // Pengaturan
     val settingsTitle: String
@@ -41,10 +40,10 @@ interface Str {
     val amoledLabel: String
     val amoledDesc: String
     val secControls: String
-    val showKeys: String
-    val opacity: String
-    val scale: String
-    val resetLayout: String
+    val holdSkip: String
+    val holdSkipDesc: String
+    fun holdDuration(ms: Int): String
+    val gestureHelp: String
     val secCheat: String
     val enableCheat: String
     val enableCheatDesc: String
@@ -71,18 +70,44 @@ interface Str {
     val expand: String
     val collapse: String
 
-    // HUD dalam game
+    // Menu cheat dalam game
     val hudMenuTitle: String
     val hudConnected: String
     val hudWaiting: String
     val tabs: List<String>
+    val holdingSkip: String
+
+    // Tab Variabel
     val searchVar: String
     val noVars: String
+    val filterAll: String
+    val filterNumbers: String
+    val filterFlags: String
+    val filterText: String
+    val filterChanged: String
+    val stepLabel: String
+    val snapshot: String
+    val clearSnapshot: String
+    val snapshotInfo: String
+    val autoRefresh: String
     val btnSet: String
+
+    // Tab Game
+    val textSpeed: String
+    val instant: String
+    val autoForward: String
+    val autoTime: String
+    val transitions: String
+    val transNone: String
+    val transSome: String
+    val transAll: String
+    val rollbackEnable: String
     val skipTurbo: String
     val skipUnseen: String
     val skipAfter: String
     val skipTip: String
+
+    // Tab Unlock / Lompat / Pilihan / Konsol
     val unlockMain: String
     val unlockFlags: String
     val persistentFlags: String
@@ -92,11 +117,9 @@ interface Str {
     val btnJump: String
     val choicesSwitch: String
     val choicesInfo: String
-    val moveButtons: String
-    fun presetsActive(name: String): String
-    val presetName: String
-    val btnSave: String
-    val doneEditing: String
+    val consoleHint: String
+    val run: String
+    val clear: String
 }
 
 object StrId : Str {
@@ -105,26 +128,25 @@ object StrId : Str {
     override val navAbout = "Tentang"
 
     override val byDev = "HITOYA Interactive"
-    override val addFolder = "Tambah folder"
-    override val emptyLibrary = "Belum ada game.\nTekan “Tambah folder” lalu pilih folder yang berisi game Ren'Py Anda."
-    override val importToPlay = "Impor untuk bermain"
+    override val addFolder = "Tambah Game"
+    override val emptyLibrary = "Belum ada game.\nTekan “Tambah folder”, lalu pilih folder game Anda (yang berisi folder game/). Game dimainkan langsung dari folder itu, tanpa disalin."
     override val play = "Main"
-    override val retryImport = "Coba impor lagi"
-    override val notImported = "Belum diimpor"
     override val manualSuffix = " (manual)"
     override val runtimeAuto = "Runtime: otomatis"
     override val runtime7 = "Runtime: Ren'Py 7.x"
     override val runtime8 = "Runtime: Ren'Py 8.x"
-    override val syncSavesNow = "Sinkron save sekarang"
-    override val remove = "Hapus"
+    override val remove = "Hapus dari daftar"
     override val cancel = "Batal"
-    override fun removeTitle(title: String) = "Hapus “$title”?"
-    override val removeBody = "Salinan lokal dihapus (save disalin dulu ke <folder game>/game/saves bila fitur penyimpanan aktif). Folder game asli tidak diubah."
+    override fun removeTitle(title: String) = "Hapus “$title” dari daftar?"
+    override val removeBody = "Hanya menghapus dari daftar. File game dan save di folder Anda tidak dihapus."
     override fun foundGames(n: Int) = "Ditemukan $n game"
     override val noGameFound = "Tidak ada game Ren'Py (harus punya folder game/)"
-    override val syncingSaves = "Menyinkronkan save ke folder game…"
-    override val needImport = "Impor game terlebih dahulu"
+    override val badFolder = "Folder ini tidak bisa dibaca langsung. Pilih folder di penyimpanan internal atau kartu SD."
+    override val folderMissing = "Folder game tidak ditemukan. Mungkin dipindah atau dihapus."
     override val unsupported7 = "Game Ren'Py 7.x belum didukung. Saat ini hanya Ren'Py 8.x."
+    override val storageTitle = "Izin akses file"
+    override val storageBody = "Agar game bisa dimainkan langsung dari folder (tanpa disalin dan memakan ruang), Ren'Play butuh izin “Akses semua file”. Nyalakan izinnya, lalu kembali ke aplikasi."
+    override val storageGrant = "Buka pengaturan izin"
 
     override val settingsTitle = "Pengaturan"
     override val secDisplay = "Tampilan"
@@ -133,16 +155,16 @@ object StrId : Str {
     override val amoledLabel = "Latar hitam pekat (AMOLED)"
     override val amoledDesc = "Hemat baterai di layar AMOLED."
     override val secControls = "Kontrol"
-    override val showKeys = "Tampilkan tombol virtual"
-    override val opacity = "Transparansi tombol"
-    override val scale = "Ukuran tombol"
-    override val resetLayout = "Atur ulang posisi tombol"
+    override val holdSkip = "Tahan untuk skip"
+    override val holdSkipDesc = "Tahan jari di layar game untuk skip, lepas untuk berhenti. Ketuk biasa untuk melanjutkan dialog."
+    override fun holdDuration(ms: Int) = "Lama menahan: $ms ms"
+    override val gestureHelp = "Gestur dalam game: tahan = skip • ketuk = lanjut • ketuk dua jari = buka/tutup menu cheat. Tidak ada tombol di layar."
     override val secCheat = "Cheat"
     override val enableCheat = "Aktifkan menu cheat"
-    override val enableCheatDesc = "Menampilkan tombol HY dan menu cheat saat bermain. Matikan untuk bermain tanpa fitur cheat."
+    override val enableCheatDesc = "Mengaktifkan menu cheat (ketuk dua jari) saat bermain. Matikan untuk bermain tanpa fitur cheat."
     override val secStorage = "Penyimpanan & Save"
     override val enableSaveSync = "Simpan save di folder game"
-    override val enableSaveSyncDesc = "Setelah bermain, save disalin ke folder game asli sehingga tetap ada walau aplikasi dihapus."
+    override val enableSaveSyncDesc = "Save disimpan langsung di <folder game>/game/saves sehingga tetap ada walau aplikasi dihapus. Jika dimatikan, save disimpan di penyimpanan aplikasi."
     override val secLanguage = "Bahasa"
     override val secPerformance = "Performa"
     override val fpsLabel = "Batas FPS"
@@ -192,17 +214,40 @@ Syarat ini dapat diperbarui bersama versi aplikasi baru. Melanjutkan penggunaan 
     override val expand = "Tampilkan"
     override val collapse = "Sembunyikan"
 
-    override val hudMenuTitle = "Menu Cheat HITOYA"
+    override val hudMenuTitle = "Menu Cheat"
     override val hudConnected = "● terhubung"
     override val hudWaiting = "○ menunggu game…"
-    override val tabs = listOf("Variabel", "Skip", "Unlock", "Lompat", "Pilihan", "HUD")
-    override val searchVar = "Cari variabel"
-    override val noVars = "Belum ada variabel yang bisa diubah. Mulai atau muat game dulu."
+    override val tabs = listOf("Variabel", "Game", "Unlock", "Lompat", "Pilihan", "Konsol")
+    override val holdingSkip = "▶▶ SKIP"
+
+    override val searchVar = "Cari nama atau nilai"
+    override val noVars = "Belum ada variabel. Mulai atau muat game dulu."
+    override val filterAll = "Semua"
+    override val filterNumbers = "Angka"
+    override val filterFlags = "Flag"
+    override val filterText = "Teks"
+    override val filterChanged = "Berubah"
+    override val stepLabel = "Langkah"
+    override val snapshot = "Snapshot"
+    override val clearSnapshot = "Hapus snapshot"
+    override val snapshotInfo = "Snapshot aktif: mainkan game, lalu buka filter “Berubah” untuk melihat variabel yang ikut berubah."
+    override val autoRefresh = "Auto"
     override val btnSet = "Set"
+
+    override val textSpeed = "Kecepatan teks"
+    override val instant = "Instan"
+    override val autoForward = "Auto-forward"
+    override val autoTime = "Jeda auto-forward"
+    override val transitions = "Transisi"
+    override val transNone = "Mati"
+    override val transSome = "Sebagian"
+    override val transAll = "Semua"
+    override val rollbackEnable = "Paksa aktifkan rollback"
     override val skipTurbo = "Turbo skip (abaikan kunci skip)"
     override val skipUnseen = "Lewati teks yang belum dibaca"
     override val skipAfter = "Lanjutkan skip setelah pilihan"
-    override val skipTip = "Tips: tombol Tab di layar mengaktifkan/mematikan skip."
+    override val skipTip = "Tips: tahan jari di layar game untuk skip."
+
     override val unlockMain = "Buka galeri, music room & replay"
     override val unlockFlags = "…dan aktifkan semua flag persistent"
     override val persistentFlags = "Flag persistent"
@@ -212,11 +257,9 @@ Syarat ini dapat diperbarui bersama versi aplikasi baru. Melanjutkan penggunaan 
     override val btnJump = "Lompat"
     override val choicesSwitch = "Sorot pilihan yang mengubah variabel"
     override val choicesInfo = "Petunjuk muncul di atas layar saat menu pilihan tampil (★ = mengubah variabel)."
-    override val moveButtons = "Geser tombol…"
-    override fun presetsActive(name: String) = "Preset (aktif: $name)"
-    override val presetName = "Nama preset"
-    override val btnSave = "Simpan"
-    override val doneEditing = "Selesai mengatur tata letak"
+    override val consoleHint = "Ketik kode Python, mis. money = 9999  atau  player.love += 5"
+    override val run = "Jalankan"
+    override val clear = "Bersihkan"
 }
 
 object StrEn : Str {
@@ -224,27 +267,26 @@ object StrEn : Str {
     override val navSettings = "Settings"
     override val navAbout = "About"
 
-    override val byDev = " HITOYA Interactive"
-    override val addFolder = "Add folder"
-    override val emptyLibrary = "No games yet.\nTap “Add folder” and pick a folder that contains your Ren'Py game(s)."
-    override val importToPlay = "Import to play"
+    override val byDev = "HITOYA Interactive"
+    override val addFolder = "Add Game"
+    override val emptyLibrary = "No games yet.\nTap “Add folder”, then pick your game folder (the one that contains game/). Games are played straight from that folder, with no copying."
     override val play = "Play"
-    override val retryImport = "Retry import"
-    override val notImported = "Not imported"
     override val manualSuffix = " (manual)"
     override val runtimeAuto = "Runtime: auto"
     override val runtime7 = "Runtime: Ren'Py 7.x"
     override val runtime8 = "Runtime: Ren'Py 8.x"
-    override val syncSavesNow = "Sync saves now"
-    override val remove = "Remove"
+    override val remove = "Remove from list"
     override val cancel = "Cancel"
-    override fun removeTitle(title: String) = "Remove “$title”?"
-    override val removeBody = "The local copy is deleted (saves are copied to <game folder>/game/saves first if the storage feature is on). The original game folder is not changed."
+    override fun removeTitle(title: String) = "Remove “$title” from the list?"
+    override val removeBody = "This only removes it from the list. Your game files and saves are not deleted."
     override fun foundGames(n: Int) = "Found $n game(s)"
     override val noGameFound = "No Ren'Py game found (it needs a game/ folder)"
-    override val syncingSaves = "Syncing saves to the game folder…"
-    override val needImport = "Import the game first"
+    override val badFolder = "This folder cannot be read directly. Pick a folder on internal storage or an SD card."
+    override val folderMissing = "Game folder not found. It may have been moved or deleted."
     override val unsupported7 = "Ren'Py 7.x games are not supported yet. Only Ren'Py 8.x for now."
+    override val storageTitle = "File access permission"
+    override val storageBody = "To play games straight from their folder (no copying, no extra storage), Ren'Play needs the “All files access” permission. Turn it on, then come back to the app."
+    override val storageGrant = "Open permission settings"
 
     override val settingsTitle = "Settings"
     override val secDisplay = "Display"
@@ -253,16 +295,16 @@ object StrEn : Str {
     override val amoledLabel = "Pure black background (AMOLED)"
     override val amoledDesc = "Saves battery on AMOLED screens."
     override val secControls = "Controls"
-    override val showKeys = "Show virtual keys"
-    override val opacity = "Button opacity"
-    override val scale = "Button size"
-    override val resetLayout = "Reset button positions"
+    override val holdSkip = "Hold to skip"
+    override val holdSkipDesc = "Hold a finger on the game screen to skip, release to stop. A normal tap advances the dialogue."
+    override fun holdDuration(ms: Int) = "Hold time: $ms ms"
+    override val gestureHelp = "In-game gestures: hold = skip • tap = continue • two-finger tap = open/close the cheat menu. There are no on-screen buttons."
     override val secCheat = "Cheat"
     override val enableCheat = "Enable cheat menu"
-    override val enableCheatDesc = "Shows the HY button and the cheat menu while playing. Turn off to play without cheat features."
+    override val enableCheatDesc = "Enables the cheat menu (two-finger tap) while playing. Turn off to play without cheat features."
     override val secStorage = "Storage & Saves"
     override val enableSaveSync = "Keep saves in the game folder"
-    override val enableSaveSyncDesc = "After playing, saves are copied to the original game folder so they survive uninstalling the app."
+    override val enableSaveSyncDesc = "Saves are written straight to <game folder>/game/saves so they survive uninstalling the app. When off, saves are kept in the app's storage."
     override val secLanguage = "Language"
     override val secPerformance = "Performance"
     override val fpsLabel = "FPS limit"
@@ -312,17 +354,40 @@ These terms may be updated with new versions of the app. Continuing to use the a
     override val expand = "Show"
     override val collapse = "Hide"
 
-    override val hudMenuTitle = "HITOYA Cheat Menu"
+    override val hudMenuTitle = "Cheat Menu"
     override val hudConnected = "● connected"
     override val hudWaiting = "○ waiting for game…"
-    override val tabs = listOf("Variables", "Skip", "Unlock", "Jump", "Choices", "HUD")
-    override val searchVar = "Search variable"
-    override val noVars = "No editable variables found yet. Start or load a game first."
+    override val tabs = listOf("Variables", "Game", "Unlock", "Jump", "Choices", "Console")
+    override val holdingSkip = "▶▶ SKIP"
+
+    override val searchVar = "Search name or value"
+    override val noVars = "No variables yet. Start or load a game first."
+    override val filterAll = "All"
+    override val filterNumbers = "Numbers"
+    override val filterFlags = "Flags"
+    override val filterText = "Text"
+    override val filterChanged = "Changed"
+    override val stepLabel = "Step"
+    override val snapshot = "Snapshot"
+    override val clearSnapshot = "Clear snapshot"
+    override val snapshotInfo = "Snapshot active: play the game, then open the “Changed” filter to see which variables changed."
+    override val autoRefresh = "Auto"
     override val btnSet = "Set"
+
+    override val textSpeed = "Text speed"
+    override val instant = "Instant"
+    override val autoForward = "Auto-forward"
+    override val autoTime = "Auto-forward delay"
+    override val transitions = "Transitions"
+    override val transNone = "Off"
+    override val transSome = "Some"
+    override val transAll = "All"
+    override val rollbackEnable = "Force-enable rollback"
     override val skipTurbo = "Turbo skip (ignore skip locks)"
     override val skipUnseen = "Skip unread text"
     override val skipAfter = "Keep skipping after choices"
-    override val skipTip = "Tip: the on-screen Tab button toggles skipping."
+    override val skipTip = "Tip: hold a finger on the game screen to skip."
+
     override val unlockMain = "Unlock gallery, music room & replays"
     override val unlockFlags = "…and enable every persistent flag"
     override val persistentFlags = "Persistent flags"
@@ -332,11 +397,9 @@ These terms may be updated with new versions of the app. Continuing to use the a
     override val btnJump = "Jump"
     override val choicesSwitch = "Highlight choices that change variables"
     override val choicesInfo = "Hints appear at the top of the screen while a choice menu is showing (★ = changes a variable)."
-    override val moveButtons = "Move buttons…"
-    override fun presetsActive(name: String) = "Presets (active: $name)"
-    override val presetName = "Preset name"
-    override val btnSave = "Save"
-    override val doneEditing = "Done editing layout"
+    override val consoleHint = "Type Python code, e.g. money = 9999  or  player.love += 5"
+    override val run = "Run"
+    override val clear = "Clear"
 }
 
 fun strFor(lang: String): Str = if (lang == "en") StrEn else StrId
@@ -346,8 +409,9 @@ val LocalStr = staticCompositionLocalOf<Str> { StrId }
 fun Str.render(m: UiMessage): String = when (m) {
     is UiMessage.Found -> foundGames(m.n)
     UiMessage.NoGame -> noGameFound
-    UiMessage.Syncing -> syncingSaves
-    UiMessage.NeedImport -> needImport
+    UiMessage.NeedStorage -> storageBody
+    UiMessage.BadFolder -> badFolder
+    UiMessage.FolderMissing -> folderMissing
     UiMessage.Unsupported7 -> unsupported7
     is UiMessage.Error -> m.text
 }
