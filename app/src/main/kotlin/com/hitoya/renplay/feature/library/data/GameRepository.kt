@@ -1,6 +1,6 @@
 package com.hitoya.renplay.feature.library.data
 
-import android.net.Uri
+import com.hitoya.renplay.core.storage.StoragePaths
 import kotlinx.coroutines.flow.Flow
 import java.io.File
 import javax.inject.Inject
@@ -10,12 +10,13 @@ import javax.inject.Singleton
 class GameRepository @Inject constructor(
     private val dao: GameDao,
     private val scanner: GameScanner,
+    private val paths: StoragePaths,
 ) {
     val games: Flow<List<GameEntity>> = dao.observeAll()
 
     /** Memindai folder dan menambahkan game yang ditemukan. @return jumlah game ditemukan. */
-    suspend fun addRoot(uri: Uri): Int {
-        val scanned = scanner.scan(uri)
+    suspend fun addRoot(root: File): Int {
+        val scanned = scanner.scan(root)
         for (s in scanned) {
             val old = dao.get(s.id)
             dao.upsert(
@@ -23,13 +24,10 @@ class GameRepository @Inject constructor(
                     id = s.id,
                     title = s.title,
                     version = s.version,
-                    rootUri = uri.toString(),
-                    relPath = s.relPath,
-                    workDir = old?.workDir,
-                    thumbPath = s.thumbPath ?: old?.thumbPath,
-                    renpyMajor = old?.renpyMajor ?: 0,
+                    path = s.path,
+                    thumbPath = s.thumbPath,
+                    renpyMajor = s.major,
                     runtimeOverride = old?.runtimeOverride ?: 0,
-                    importedAt = old?.importedAt,
                     lastPlayedAt = old?.lastPlayedAt,
                 ),
             )
@@ -39,12 +37,6 @@ class GameRepository @Inject constructor(
 
     suspend fun get(id: String): GameEntity? = dao.get(id)
 
-    suspend fun markImported(id: String, workDir: String, major: Int) {
-        dao.get(id)?.let {
-            dao.upsert(it.copy(workDir = workDir, renpyMajor = major, importedAt = System.currentTimeMillis()))
-        }
-    }
-
     suspend fun markPlayed(id: String) {
         dao.get(id)?.let { dao.upsert(it.copy(lastPlayedAt = System.currentTimeMillis())) }
     }
@@ -53,9 +45,9 @@ class GameRepository @Inject constructor(
         dao.get(id)?.let { dao.upsert(it.copy(runtimeOverride = major)) }
     }
 
-    /** Menghapus dari library dan salinan kerja. Folder game asli tidak disentuh. */
+    /** Hanya menghapus dari daftar. File game di folder pengguna TIDAK dihapus. */
     suspend fun remove(id: String) {
-        dao.get(id)?.workDir?.let { File(it).deleteRecursively() }
         dao.delete(id)
+        paths.thumbFile(id).delete()
     }
 }
