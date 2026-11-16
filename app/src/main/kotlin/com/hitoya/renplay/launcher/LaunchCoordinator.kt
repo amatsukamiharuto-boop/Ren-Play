@@ -2,6 +2,8 @@ package com.hitoya.renplay.feature.launcher
 
 import android.content.Context
 import android.content.Intent
+import com.hitoya.renplay.core.storage.StorageAccess
+import com.hitoya.renplay.core.storage.StoragePaths
 import com.hitoya.renplay.feature.library.data.GameEntity
 import com.hitoya.renplay.feature.library.data.GameRepository
 import com.hitoya.renplay.feature.settings.SettingsStore
@@ -13,7 +15,7 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 class LaunchException(val kind: Kind) : Exception(kind.name) {
-    enum class Kind { NEED_IMPORT, UNSUPPORTED_7 }
+    enum class Kind { NEED_STORAGE, FOLDER_MISSING, UNSUPPORTED_7 }
 }
 
 @Singleton
@@ -21,37 +23,38 @@ class LaunchCoordinator @Inject constructor(
     @ApplicationContext private val ctx: Context,
     private val repo: GameRepository,
     private val settingsStore: SettingsStore,
+    private val paths: StoragePaths,
 ) {
-    private val prefs get() = ctx.getSharedPreferences("session", Context.MODE_PRIVATE)
-
     /** Menyiapkan hook + intent peluncur dengan pengaturan saat ini. Jalankan di IO thread. */
     suspend fun prepare(game: GameEntity): Intent {
-        val work = game.workDir ?: throw LaunchException(LaunchException.Kind.NEED_IMPORT)
+        if (!StorageAccess.hasAccess(ctx)) throw LaunchException(LaunchException.Kind.NEED_STORAGE)
+        val gameDir = File(game.path)
+        if (!File(gameDir, "game").isDirectory) throw LaunchException(LaunchException.Kind.FOLDER_MISSING)
         if (game.effectiveMajor == 7) throw LaunchException(LaunchException.Kind.UNSUPPORTED_7)
 
         val st = settingsStore.settings.value
-        HookInstaller.install(ctx, File(work))
+        HookInstaller.install(ctx)
         repo.markPlayed(game.id)
-        // Sinkron save otomatis hanya bila fitur "Simpan save di folder game" aktif.
-        if (st.saveSync) prefs.edit().putString("pending_sync", game.id).apply()
+
+        // Save: langsung di <folder game>/game/saves (tetap ada walau aplikasi dihapus) atau di penyimpanan aplikasi.
+        val savesRoot = if (st.saveSync) gameDir else paths.appDataRoot(game.id)
+        File(savesRoot, "game/saves").mkdirs()
 
         return GameLaunchArgs(
             gameId = game.id,
             title = game.title,
-            workDir = work,
+            gameDir = gameDir.absolutePath,
+            savesRoot = savesRoot.absolutePath,
+            thumbOut = paths.thumbFile(game.id).absolutePath,
             major = game.effectiveMajor,
             cheatEnabled = st.cheatEnabled,
             fps = st.fps,
             themeId = st.themeId,
             amoled = st.amoled,
             lang = st.lang,
+            holdSkip = st.holdSkip,
+            holdMs = st.holdMs,
         ).writeTo(Intent(ctx, GameActivity::class.java))
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-    }
-
-    fun consumePendingSync(): String? {
-        val id = prefs.getString("pending_sync", null)
-        if (id != null) prefs.edit().remove("pending_sync").apply()
-        return id
     }
 }
