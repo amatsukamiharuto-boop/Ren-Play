@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -41,7 +40,6 @@ import com.hitoya.renplay.ui.theme.Neon
 fun SettingsScreen(vm: SettingsViewModel) {
     val s = LocalStr.current
     val st by vm.settings.collectAsState()
-    val hud by vm.hud.collectAsState()
 
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
@@ -66,24 +64,16 @@ fun SettingsScreen(vm: SettingsViewModel) {
         }
 
         Section(s.secControls) {
-            SwitchRow(s.showKeys, null, hud.keysVisible) {
-                vm.previewHud(hud.copy(keysVisible = it)); vm.persistHud()
+            SwitchRow(s.holdSkip, s.holdSkipDesc, st.holdSkip) { vm.setHoldSkip(it) }
+            if (st.holdSkip) {
+                Text(s.holdDuration(st.holdMs), color = Neon.Dim, fontSize = 12.sp)
+                Slider(
+                    value = st.holdMs.toFloat(),
+                    onValueChange = { vm.setHoldMs(it.toInt()) },
+                    valueRange = 250f..1000f,
+                )
             }
-            Text(s.opacity, color = Neon.Dim, fontSize = 12.sp)
-            Slider(
-                value = hud.opacity,
-                onValueChange = { vm.previewHud(hud.copy(opacity = it)) },
-                onValueChangeFinished = { vm.persistHud() },
-                valueRange = 0.2f..1f,
-            )
-            Text(s.scale, color = Neon.Dim, fontSize = 12.sp)
-            Slider(
-                value = hud.scale,
-                onValueChange = { vm.previewHud(hud.copy(scale = it)) },
-                onValueChangeFinished = { vm.persistHud() },
-                valueRange = 0.6f..1.6f,
-            )
-            OutlinedButton(onClick = { vm.resetHudPositions() }) { Text(s.resetLayout) }
+            Text(s.gestureHelp, color = Neon.Dim, fontSize = 11.sp)
         }
 
         Section(s.secCheat) {
