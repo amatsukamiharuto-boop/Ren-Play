@@ -1,20 +1,15 @@
 package com.hitoya.renplay.feature.library
 
-import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.hitoya.renplay.core.storage.GameImportService
-import com.hitoya.renplay.core.storage.ImportTracker
-import com.hitoya.renplay.core.storage.SaveSync
+import com.hitoya.renplay.core.storage.StorageAccess
 import com.hitoya.renplay.feature.launcher.LaunchCoordinator
 import com.hitoya.renplay.feature.launcher.LaunchException
 import com.hitoya.renplay.feature.library.data.GameEntity
 import com.hitoya.renplay.feature.library.data.GameRepository
-import com.hitoya.renplay.feature.settings.SettingsStore
 import dagger.hilt.android.lifecycle.HiltViewModel
-import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -28,43 +23,35 @@ import javax.inject.Inject
 sealed interface UiMessage {
     data class Found(val n: Int) : UiMessage
     data object NoGame : UiMessage
-    data object Syncing : UiMessage
-    data object NeedImport : UiMessage
+    data object NeedStorage : UiMessage
+    data object BadFolder : UiMessage
+    data object FolderMissing : UiMessage
     data object Unsupported7 : UiMessage
     data class Error(val text: String) : UiMessage
 }
 
 @HiltViewModel
 class LibraryViewModel @Inject constructor(
-    @ApplicationContext private val ctx: Context,
     private val repo: GameRepository,
-    private val saveSync: SaveSync,
     private val coordinator: LaunchCoordinator,
-    private val settingsStore: SettingsStore,
-    private val tracker: ImportTracker,
 ) : ViewModel() {
 
     val games: StateFlow<List<GameEntity>> =
         repo.games.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList<GameEntity>())
 
-    val progress = tracker.state
     val message = MutableStateFlow<UiMessage?>(null)
 
+    /** Folder dari pemilih SAF -> path biasa -> dipindai. Game dimainkan langsung dari sana. */
     fun onFolderPicked(uri: Uri) {
         viewModelScope.launch {
-            val n = withContext(Dispatchers.IO) { repo.addRoot(uri) }
+            val root = StorageAccess.uriToPath(uri)
+            if (root == null) {
+                message.value = UiMessage.BadFolder
+                return@launch
+            }
+            val n = withContext(Dispatchers.IO) { repo.addRoot(root) }
             message.value = if (n == 0) UiMessage.NoGame else UiMessage.Found(n)
         }
-    }
-
-    fun import(game: GameEntity) {
-        tracker.clear(game.id)
-        GameImportService.start(ctx, GameImportService.ACTION_IMPORT, game.id)
-    }
-
-    fun syncSaves(game: GameEntity) {
-        GameImportService.start(ctx, GameImportService.ACTION_SYNC_SAVES, game.id)
-        message.value = UiMessage.Syncing
     }
 
     fun setRuntime(game: GameEntity, major: Int) {
@@ -72,10 +59,7 @@ class LibraryViewModel @Inject constructor(
     }
 
     fun remove(game: GameEntity) {
-        viewModelScope.launch(Dispatchers.IO) {
-            if (settingsStore.settings.value.saveSync) runCatching { saveSync.syncBack(game) }
-            repo.remove(game.id)
-        }
+        viewModelScope.launch(Dispatchers.IO) { repo.remove(game.id) }
     }
 
     fun play(game: GameEntity, start: (Intent) -> Unit) {
@@ -85,7 +69,8 @@ class LibraryViewModel @Inject constructor(
                 start(intent)
             } catch (e: LaunchException) {
                 message.value = when (e.kind) {
-                    LaunchException.Kind.NEED_IMPORT -> UiMessage.NeedImport
+                    LaunchException.Kind.NEED_STORAGE -> UiMessage.NeedStorage
+                    LaunchException.Kind.FOLDER_MISSING -> UiMessage.FolderMissing
                     LaunchException.Kind.UNSUPPORTED_7 -> UiMessage.Unsupported7
                 }
             } catch (e: Exception) {
