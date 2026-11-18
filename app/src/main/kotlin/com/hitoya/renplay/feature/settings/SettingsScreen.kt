@@ -4,6 +4,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -16,7 +17,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
@@ -92,6 +92,19 @@ fun SettingsScreen(vm: SettingsViewModel) {
         }
 
         Section(s.secPerformance) {
+            Text(s.perfLabel, color = Neon.Dim, fontSize = 12.sp)
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                s.perfNames.forEachIndexed { i, name ->
+                    FilterChip(
+                        selected = st.perf == i,
+                        onClick = { vm.setPerf(i) },
+                        label = { Text(name) },
+                    )
+                }
+            }
+            Text(s.perfDesc, color = Neon.Dim, fontSize = 11.sp)
+
+            Spacer(Modifier.height(4.dp))
             Text(s.fpsLabel, color = Neon.Dim, fontSize = 12.sp)
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 AppSettings.FPS_OPTIONS.forEach { f ->
