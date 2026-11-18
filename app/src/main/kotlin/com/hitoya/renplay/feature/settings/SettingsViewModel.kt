@@ -18,6 +18,7 @@ class SettingsViewModel @Inject constructor(
     fun setCheat(on: Boolean) = store.update { it.copy(cheatEnabled = on) }
     fun setSaveSync(on: Boolean) = store.update { it.copy(saveSync = on) }
     fun setFps(fps: Int) = store.update { it.copy(fps = fps) }
+    fun setPerf(level: Int) = store.update { it.copy(perf = level.coerceIn(0, 2)) }
     fun setHoldSkip(on: Boolean) = store.update { it.copy(holdSkip = on) }
     fun setHoldMs(ms: Int) = store.update { it.copy(holdMs = ms.coerceIn(250, 1000)) }
 }
