@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -23,12 +24,17 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.hitoya.renplay.BuildConfig
 import com.hitoya.renplay.ui.i18n.LocalStr
 import com.hitoya.renplay.ui.theme.Neon
+
+private val PaperBg = Color(0xFFF7F7F7)
+private val PaperInk = Color(0xFF0A0A0A)
+private val PaperDim = Color(0xFF55595F)
 
 @Composable
 fun AboutScreen() {
@@ -41,18 +47,26 @@ fun AboutScreen() {
         Text(s.aboutTitle, color = Neon.Cyan, fontSize = 24.sp, fontWeight = FontWeight.Bold)
 
         Card(
-            colors = CardDefaults.cardColors(containerColor = Neon.Surface),
-            border = BorderStroke(1.dp, Neon.Outline),
+            colors = CardDefaults.cardColors(containerColor = PaperBg),
             shape = RoundedCornerShape(14.dp),
             modifier = Modifier.fillMaxWidth(),
         ) {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("REN'PLAY", color = Neon.Cyan, fontSize = 26.sp, fontWeight = FontWeight.Bold, letterSpacing = 3.sp)
-                Text(s.tagline, color = Neon.Text, fontSize = 13.sp)
+            Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    HitoyaLogo(size = 78.dp)
+                    Spacer(Modifier.width(14.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text("HITOYA Interactive", color = PaperInk, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                        Text(s.logoTagline, color = PaperDim, fontSize = 12.sp)
+                    }
+                }
                 Spacer(Modifier.height(6.dp))
+                Text("REN'PLAY", color = PaperInk, fontSize = 22.sp, fontWeight = FontWeight.Bold, letterSpacing = 3.sp)
+                Text(s.tagline, color = PaperInk, fontSize = 13.sp)
+                Spacer(Modifier.height(4.dp))
                 InfoRow(s.developerLabel, "HITOYA Interactive")
                 InfoRow(s.versionLabel, BuildConfig.VERSION_NAME)
-                Text(s.poweredBy, color = Neon.Dim, fontSize = 12.sp)
+                Text(s.poweredBy, color = PaperDim, fontSize = 12.sp)
             }
         }
 
@@ -67,8 +81,8 @@ fun AboutScreen() {
 @Composable
 private fun InfoRow(label: String, value: String) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-        Text(label, color = Neon.Dim, fontSize = 13.sp)
-        Text(value, color = Neon.Text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+        Text(label, color = PaperDim, fontSize = 13.sp)
+        Text(value, color = PaperInk, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
     }
 }
 
