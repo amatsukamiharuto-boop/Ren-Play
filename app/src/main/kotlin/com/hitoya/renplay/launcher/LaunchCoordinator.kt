@@ -25,7 +25,6 @@ class LaunchCoordinator @Inject constructor(
     private val settingsStore: SettingsStore,
     private val paths: StoragePaths,
 ) {
-    /** Menyiapkan hook + intent peluncur dengan pengaturan saat ini. Jalankan di IO thread. */
     suspend fun prepare(game: GameEntity): Intent {
         if (!StorageAccess.hasAccess(ctx)) throw LaunchException(LaunchException.Kind.NEED_STORAGE)
         val gameDir = File(game.path)
@@ -36,7 +35,6 @@ class LaunchCoordinator @Inject constructor(
         HookInstaller.install(ctx)
         repo.markPlayed(game.id)
 
-        // Save: langsung di <folder game>/game/saves (tetap ada walau aplikasi dihapus) atau di penyimpanan aplikasi.
         val savesRoot = if (st.saveSync) gameDir else paths.appDataRoot(game.id)
         File(savesRoot, "game/saves").mkdirs()
 
@@ -49,6 +47,7 @@ class LaunchCoordinator @Inject constructor(
             major = game.effectiveMajor,
             cheatEnabled = st.cheatEnabled,
             fps = st.fps,
+            perf = st.perf,
             themeId = st.themeId,
             amoled = st.amoled,
             lang = st.lang,
