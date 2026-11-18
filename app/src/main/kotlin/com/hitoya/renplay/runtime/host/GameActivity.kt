@@ -5,6 +5,7 @@ import android.os.Process
 import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
 import android.view.ViewGroup
+import android.view.WindowManager
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.ComposeView
 import androidx.lifecycle.Lifecycle
@@ -26,14 +27,6 @@ import kotlinx.coroutines.cancel
 import org.renpy.android.PythonSDLActivity
 import java.io.File
 
-/**
- * Host game: turunan PythonSDLActivity resmi Ren'Py (SDL + Python di librenpython.so).
- *
- * Game dimainkan LANGSUNG dari folder pengguna (tanpa impor):
- *  - ANDROID_PUBLIC     -> folder game pengguna; Ren'Py memuat <ANDROID_PUBLIC>/game lebih dulu.
- *  - ANDROID_OLD_PUBLIC -> akar save; save berada di <akar>/game/saves.
- * Tanpa tombol di layar: kontrol lewat gestur (lihat TouchGestures).
- */
 class GameActivity : PythonSDLActivity() {
 
     @Volatile private var args: GameLaunchArgs? = null
@@ -55,22 +48,49 @@ class GameActivity : PythonSDLActivity() {
             finish()
             return
         }
+        applyPerformance(a)
         attachHud(a)
     }
 
-    /** Dipanggil dari thread native SDL sebelum Python dijalankan. */
+    @Suppress("DEPRECATION")
+    private fun applyPerformance(a: GameLaunchArgs) {
+        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        if (a.perf <= 0) return
+        runCatching { window.setSustainedPerformanceMode(a.perf == 1) }
+        runCatching {
+            val best = windowManager.defaultDisplay.supportedModes.maxOfOrNull { it.refreshRate } ?: return@runCatching
+            val target = when {
+                a.fps > 0 -> a.fps.toFloat().coerceAtMost(best)
+                a.perf >= 2 -> best
+                else -> 0f
+            }
+            if (target > 0f) {
+                val lp = window.attributes
+                lp.preferredRefreshRate = target
+                window.attributes = lp
+            }
+        }
+    }
+
     override fun preparePython() {
         super.preparePython()
         val a = args ?: return
+        if (a.perf >= 1) {
+            runCatching {
+                Process.setThreadPriority(
+                    if (a.perf >= 2) Process.THREAD_PRIORITY_URGENT_DISPLAY else Process.THREAD_PRIORITY_DISPLAY,
+                )
+            }
+        }
         nativeSetEnv("ANDROID_PUBLIC", a.gameDir)
         nativeSetEnv("ANDROID_OLD_PUBLIC", a.savesRoot)
-        // Dibaca oleh hook .rpy (zz_hitoya_cheat_hook.rpy):
         nativeSetEnv("RENPLAY_SOCKET", socketPath)
         nativeSetEnv("RENPLAY_SAVEDIR", a.saveDir)
         nativeSetEnv("RENPLAY_GAMEDIR", a.gameDir)
         nativeSetEnv("RENPLAY_ICON_OUT", a.thumbOut)
         nativeSetEnv("RENPLAY_CHEAT", if (a.cheatEnabled) "1" else "0")
         nativeSetEnv("RENPLAY_FPS", a.fps.toString())
+        nativeSetEnv("RENPLAY_PERF", a.perf.toString())
     }
 
     private fun attachHud(a: GameLaunchArgs) {
@@ -83,6 +103,7 @@ class GameActivity : PythonSDLActivity() {
         decor.setViewTreeViewModelStoreOwner(owner)
 
         val ctl = CheatController(client, scope).also { controller = it }
+        if (!a.cheatEnabled) ctl.hintsEnabled.value = false
         val compose = ComposeView(this).apply {
             setContent {
                 CompositionLocalProvider(LocalStr provides strs) {
@@ -117,14 +138,12 @@ class GameActivity : PythonSDLActivity() {
                 }
             },
         )
-        // Server IPC hook selalu dipakai (skip-tahan juga lewat sini), bukan hanya untuk menu cheat.
         ctl.start(socketPath)
     }
 
     private fun forwardTouch(ev: MotionEvent): Boolean = super.dispatchTouchEvent(ev)
 
     override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
-        // Saat menu cheat terbuka, sentuhan langsung ke menu (Compose); selain itu lewat gestur.
         if (ui.menuOpen) return super.dispatchTouchEvent(ev)
         return gestures?.onTouch(ev) ?: super.dispatchTouchEvent(ev)
     }
@@ -146,7 +165,6 @@ class GameActivity : PythonSDLActivity() {
         scope.cancel()
         super.onDestroy()
         if (isFinishing) {
-            // Interpreter Python tidak bisa di-restart: akhiri proses :game agar game berikutnya bersih.
             Process.killProcess(Process.myPid())
         }
     }
