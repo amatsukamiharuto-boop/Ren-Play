@@ -3,14 +3,11 @@ package com.hitoya.renplay.ui.i18n
 import androidx.compose.runtime.staticCompositionLocalOf
 import com.hitoya.renplay.feature.library.UiMessage
 
-/** Semua teks UI. Menambah teks baru WAJIB diisi di StrId dan StrEn (dicek kompilator). */
 interface Str {
-    // Navigasi
     val navLibrary: String
     val navSettings: String
     val navAbout: String
 
-    // Pustaka
     val byDev: String
     val addFolder: String
     val emptyLibrary: String
@@ -32,7 +29,6 @@ interface Str {
     val storageBody: String
     val storageGrant: String
 
-    // Pengaturan
     val settingsTitle: String
     val secDisplay: String
     val themeLabel: String
@@ -52,12 +48,15 @@ interface Str {
     val enableSaveSyncDesc: String
     val secLanguage: String
     val secPerformance: String
+    val perfLabel: String
+    val perfNames: List<String>
+    val perfDesc: String
     val fpsLabel: String
     val fpsAuto: String
     val fpsNote: String
 
-    // Tentang
     val aboutTitle: String
+    val logoTagline: String
     val tagline: String
     val developerLabel: String
     val versionLabel: String
@@ -70,14 +69,12 @@ interface Str {
     val expand: String
     val collapse: String
 
-    // Menu cheat dalam game
     val hudMenuTitle: String
     val hudConnected: String
     val hudWaiting: String
     val tabs: List<String>
     val holdingSkip: String
 
-    // Tab Variabel
     val searchVar: String
     val noVars: String
     val filterAll: String
@@ -92,7 +89,6 @@ interface Str {
     val autoRefresh: String
     val btnSet: String
 
-    // Tab Game
     val textSpeed: String
     val instant: String
     val autoForward: String
@@ -107,7 +103,6 @@ interface Str {
     val skipAfter: String
     val skipTip: String
 
-    // Tab Unlock / Lompat / Pilihan / Konsol
     val unlockMain: String
     val unlockFlags: String
     val persistentFlags: String
@@ -121,6 +116,20 @@ interface Str {
     val run: String
     val clear: String
 }
+
+private val RENPY_LICENSE = """
+Ren'Py
+
+Copyright 2004-2026 Tom Rothamel and contributors.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+renpy.org
+""".trimIndent()
 
 object StrId : Str {
     override val navLibrary = "Pustaka"
@@ -167,49 +176,49 @@ object StrId : Str {
     override val enableSaveSyncDesc = "Save disimpan langsung di <folder game>/game/saves sehingga tetap ada walau aplikasi dihapus. Jika dimatikan, save disimpan di penyimpanan aplikasi."
     override val secLanguage = "Bahasa"
     override val secPerformance = "Performa"
+    override val perfLabel = "Mode optimasi"
+    override val perfNames = listOf("Mati", "Seimbang", "Maksimal")
+    override val perfDesc = "Seimbang: kinerja dijaga stabil supaya game tidak patah-patah dan perangkat tidak cepat panas. Maksimal: refresh rate dan prioritas CPU tertinggi, paling mulus tetapi lebih boros baterai dan perangkat bisa lebih hangat. Kedua mode juga mematikan mode developer Ren'Py, mengatur pembersihan memori, dan memuat gambar lebih awal. Berlaku saat game dimulai berikutnya."
     override val fpsLabel = "Batas FPS"
     override val fpsAuto = "Otomatis"
     override val fpsNote = "Eksperimental: hasilnya tergantung game dan perangkat. Berlaku saat game dimulai berikutnya."
 
     override val aboutTitle = "Tentang"
+    override val logoTagline = "RPG Maker & Ren'py Launcher"
     override val tagline = "Peluncur dan pemutar game Ren'Py untuk Android dengan menu cheat bawaan."
     override val developerLabel = "Pengembang"
     override val versionLabel = "Versi"
     override val poweredBy = "Ditenagai Ren'Py 8.x"
     override val tosTitle = "Syarat & Ketentuan"
     override val tosBody = """
-1. Penerimaan
-Dengan memasang dan memakai Ren'Play Anda menyetujui syarat ini. Jika tidak setuju, hentikan penggunaan dan hapus aplikasi.
+Dengan memasang atau memakai Ren'Play, Anda dianggap sudah membaca dan menyetujui aturan di bawah ini. Kalau tidak setuju, berhenti memakai dan hapus aplikasinya.
 
-2. Penggunaan yang diizinkan
-Ren'Play adalah pemutar untuk game Ren'Py yang Anda miliki atau berhak Anda gunakan. Aplikasi ini tidak menyediakan, menjual, atau mendistribusikan game apa pun. Dilarang memakainya untuk membajak, menyalin, atau menyebarkan game tanpa izin pembuatnya.
+Game yang dimainkan
+Ren'Play hanyalah pemutar. Kami tidak menyediakan, menjual, atau membagikan game apa pun. Mainkan hanya game yang Anda beli, buat sendiri, atau yang pembuatnya izinkan dengan jelas. Memakai aplikasi ini untuk game bajakan, atau ikut menyebarkannya, dilarang. Semua akibat hukumnya ditanggung Anda sendiri, bukan HITOYA Interactive.
 
-3. Fitur cheat
-Menu cheat ditujukan untuk game single-player offline milik Anda. Jangan memakainya pada layanan online, kompetitif, atau berbayar. Mengubah variabel, save, dan alur cerita dapat merusak save atau membuat game tidak berjalan normal; risikonya ditanggung pengguna.
+Fitur cheat
+Menu cheat hanya untuk game single-player offline. Dilarang memakainya di game online, kompetitif, atau berbayar, dan dilarang memakainya untuk merugikan pembuat game. Mengubah variabel, save, atau alur cerita bisa merusak save dan membuat game error. Itu risiko Anda, dan kami tidak berkewajiban memulihkan save yang rusak.
 
-4. Data dan privasi
-Ren'Play tidak meminta izin internet serta tidak mengumpulkan atau mengirim data pribadi. Daftar game, pengaturan, dan salinan game tersimpan di perangkat Anda.
+Akses file
+Izin “Akses semua file” dipakai hanya untuk membaca folder game yang Anda pilih dan menulis save ke <folder game>/game/saves. Aplikasi tidak membuka, mengubah, atau menghapus file Anda yang lain. Ren'Play tidak meminta izin internet dan tidak mengirim data apa pun keluar dari perangkat.
 
-5. Penyimpanan dan save
-Aplikasi menyalin game ke penyimpanan aplikasi dan dapat menyalin save ke folder game Anda. Buat cadangan data yang penting. Pengembang tidak bertanggung jawab atas kehilangan atau kerusakan data.
+Save dan data
+Save ditulis sesuai pengaturan yang Anda pilih. Cadangkan data penting Anda sendiri. Kami tidak bertanggung jawab atas save yang hilang atau rusak, maupun game yang tidak bisa dijalankan.
 
-6. Hak kekayaan intelektual
-Setiap game adalah milik pembuat atau penerbitnya. Ren'Py, SDL, Python, dan pustaka lain memakai lisensi masing-masing (lihat Lisensi pihak ketiga). Ren'Play bukan produk resmi dan tidak berafiliasi dengan proyek Ren'Py.
+Larangan terhadap aplikasi ini
+Dilarang membongkar, memodifikasi, mengemas ulang, atau membagikan ulang Ren'Play dengan nama lain. Dilarang menjualnya, dan dilarang menghapus atau mengganti identitas HITOYA Interactive di dalamnya. Pelanggaran dapat kami tindak sesuai hukum yang berlaku.
 
-7. Tanpa jaminan
-Aplikasi disediakan “apa adanya” tanpa jaminan apa pun. Sejauh diizinkan hukum, HITOYA Interactive tidak bertanggung jawab atas kerugian yang timbul dari penggunaan aplikasi.
+Hak cipta
+Setiap game adalah milik pembuat atau penerbitnya. Ren'Py adalah proyek terpisah dengan lisensinya sendiri (lihat Lisensi Ren'Py). Ren'Play bukan produk resmi dan tidak berafiliasi dengan proyek Ren'Py.
 
-8. Perubahan
-Syarat ini dapat diperbarui bersama versi aplikasi baru. Melanjutkan penggunaan berarti menerima perubahan tersebut.
+Tanpa jaminan
+Aplikasi disediakan apa adanya. Tidak semua game kompatibel, dan kami tidak menjamin aplikasi bebas bug atau selalu berjalan lancar. Sejauh diizinkan hukum, HITOYA Interactive tidak bertanggung jawab atas kerugian apa pun yang timbul dari pemakaian aplikasi.
+
+Perubahan aturan
+Aturan ini bisa berubah sewaktu-waktu bersama pembaruan aplikasi. Terus memakai aplikasi berarti Anda menerima perubahan itu.
 """.trimIndent()
-    override val licensesTitle = "Lisensi pihak ketiga"
-    override val licensesBody = """
-• Ren'Py — MIT License (renpy.org)
-• SDL2 — zlib License
-• Python — PSF License
-• AndroidX, Jetpack Compose, Room, Hilt — Apache License 2.0
-• kotlinx.coroutines — Apache License 2.0
-""".trimIndent()
+    override val licensesTitle = "Lisensi Ren'Py"
+    override val licensesBody = RENPY_LICENSE
     override val disclaimer = "Ren'Play tidak berafiliasi dengan proyek Ren'Py. Semua merek dagang adalah milik pemiliknya masing-masing."
     override val expand = "Tampilkan"
     override val collapse = "Sembunyikan"
@@ -307,49 +316,49 @@ object StrEn : Str {
     override val enableSaveSyncDesc = "Saves are written straight to <game folder>/game/saves so they survive uninstalling the app. When off, saves are kept in the app's storage."
     override val secLanguage = "Language"
     override val secPerformance = "Performance"
+    override val perfLabel = "Optimization mode"
+    override val perfNames = listOf("Off", "Balanced", "Maximum")
+    override val perfDesc = "Balanced: keeps performance steady so the game doesn't stutter and the device doesn't heat up quickly. Maximum: highest refresh rate and CPU priority, the smoothest option but it drains more battery and the device may run warmer. Both modes also turn off Ren'Py developer mode, tune memory cleanup, and load images earlier. Applies the next time a game starts."
     override val fpsLabel = "FPS limit"
     override val fpsAuto = "Auto"
     override val fpsNote = "Experimental: results depend on the game and device. Applies the next time a game starts."
 
     override val aboutTitle = "About"
+    override val logoTagline = "RPG Maker & Ren'py Launcher"
     override val tagline = "A Ren'Py game launcher and player for Android with a built-in cheat menu."
     override val developerLabel = "Developer"
     override val versionLabel = "Version"
     override val poweredBy = "Powered by Ren'Py 8.x"
     override val tosTitle = "Terms of Service"
     override val tosBody = """
-1. Acceptance
-By installing and using Ren'Play you agree to these terms. If you do not agree, stop using the app and uninstall it.
+By installing or using Ren'Play you are treated as having read and accepted the rules below. If you don't accept them, stop using the app and uninstall it.
 
-2. Permitted use
-Ren'Play is a player for Ren'Py games that you own or are otherwise allowed to use. It does not provide, sell, or distribute any games. You must not use it to pirate, copy, or share games without the creator's permission.
+The games you play
+Ren'Play is only a player. We do not provide, sell, or share any games. Play only games you bought, made yourself, or that the creator has clearly allowed. Using this app for pirated games, or helping spread them, is prohibited. You alone carry the legal consequences, not HITOYA Interactive.
 
-3. Cheat features
-The cheat menu is intended for your own offline single-player games. Do not use it on online, competitive, or paid services. Changing variables, saves, and story flow can corrupt saves or make a game misbehave; you use these features at your own risk.
+Cheat features
+The cheat menu is for offline single-player games only. Do not use it in online, competitive, or paid games, and do not use it to harm a game's creator. Changing variables, saves, or story flow can corrupt saves and make a game crash. That risk is yours, and we are under no obligation to recover a broken save.
 
-4. Data and privacy
-Ren'Play does not request internet permission and does not collect or send personal data. The game list, settings, and game copies are stored on your device.
+File access
+The “All files access” permission is used only to read the game folders you pick and to write saves to <game folder>/game/saves. The app does not open, change, or delete any other file of yours. Ren'Play does not request internet permission and does not send any data off your device.
 
-5. Storage and saves
-The app copies games into its own storage and can copy saves to your game folder. Back up important data. The developer is not responsible for lost or damaged data.
+Saves and data
+Saves are written according to the settings you choose. Back up anything important yourself. We are not responsible for lost or corrupted saves, or for games that fail to run.
 
-6. Intellectual property
-Every game belongs to its creator or publisher. Ren'Py, SDL, Python, and other libraries are under their own licenses (see Third-party licenses). Ren'Play is not an official product and is not affiliated with the Ren'Py project.
+Restrictions on this app
+You may not decompile, modify, repackage, or redistribute Ren'Play under another name. You may not sell it, and you may not remove or replace the HITOYA Interactive identity inside it. We may act against violations under applicable law.
 
-7. No warranty
-The app is provided “as is” without warranty of any kind. To the extent permitted by law, HITOYA Interactive is not liable for any loss arising from using the app.
+Copyright
+Every game belongs to its creator or publisher. Ren'Py is a separate project under its own license (see Ren'Py License). Ren'Play is not an official product and is not affiliated with the Ren'Py project.
 
-8. Changes
-These terms may be updated with new versions of the app. Continuing to use the app means you accept the changes.
+No warranty
+The app is provided as is. Not every game is compatible, and we do not promise the app is bug-free or always runs smoothly. To the extent the law allows, HITOYA Interactive is not liable for any loss arising from using the app.
+
+Changes to these rules
+These rules may change at any time along with app updates. Continuing to use the app means you accept the changes.
 """.trimIndent()
-    override val licensesTitle = "Third-party licenses"
-    override val licensesBody = """
-• Ren'Py — MIT License (renpy.org)
-• SDL2 — zlib License
-• Python — PSF License
-• AndroidX, Jetpack Compose, Room, Hilt — Apache License 2.0
-• kotlinx.coroutines — Apache License 2.0
-""".trimIndent()
+    override val licensesTitle = "Ren'Py License"
+    override val licensesBody = RENPY_LICENSE
     override val disclaimer = "Ren'Play is not affiliated with the Ren'Py project. All trademarks belong to their respective owners."
     override val expand = "Show"
     override val collapse = "Hide"
