@@ -9,19 +9,14 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 data class AppSettings(
-    /** 0 Cyan, 1 Magenta, 2 Hijau, 3 Oranye (lihat AccentTheme). */
     val themeId: Int = 0,
     val amoled: Boolean = false,
-    /** "id" atau "en". */
     val lang: String = defaultLang(),
     val cheatEnabled: Boolean = true,
-    /** Salin save ke folder game asli supaya tetap ada saat aplikasi dihapus. */
     val saveSync: Boolean = true,
-    /** 0 = otomatis, selain itu batas FPS. */
     val fps: Int = 0,
-    /** Tahan jari di layar game = skip. */
+    val perf: Int = 1,
     val holdSkip: Boolean = true,
-    /** Lama menahan (ms) sebelum skip aktif. */
     val holdMs: Int = 450,
 ) {
     companion object {
@@ -30,7 +25,6 @@ data class AppSettings(
     }
 }
 
-/** Pengaturan aplikasi (proses launcher). Proses game menerimanya lewat Intent saat Play. */
 @Singleton
 class SettingsStore @Inject constructor(@ApplicationContext ctx: Context) {
     private val prefs = ctx.getSharedPreferences("settings", Context.MODE_PRIVATE)
@@ -47,6 +41,7 @@ class SettingsStore @Inject constructor(@ApplicationContext ctx: Context) {
             cheatEnabled = prefs.getBoolean("cheatEnabled", d.cheatEnabled),
             saveSync = prefs.getBoolean("saveSync", d.saveSync),
             fps = prefs.getInt("fps", d.fps),
+            perf = prefs.getInt("perf", d.perf).coerceIn(0, 2),
             holdSkip = prefs.getBoolean("holdSkip", d.holdSkip),
             holdMs = prefs.getInt("holdMs", d.holdMs),
         )
@@ -62,6 +57,7 @@ class SettingsStore @Inject constructor(@ApplicationContext ctx: Context) {
             .putBoolean("cheatEnabled", n.cheatEnabled)
             .putBoolean("saveSync", n.saveSync)
             .putInt("fps", n.fps)
+            .putInt("perf", n.perf)
             .putBoolean("holdSkip", n.holdSkip)
             .putInt("holdMs", n.holdMs)
             .apply()
