@@ -6,16 +6,13 @@ import java.io.File
 data class GameLaunchArgs(
     val gameId: String,
     val title: String,
-    /** Folder game pengguna (berisi game/), dimainkan langsung. */
     val gameDir: String,
-    /** Akar folder save: <savesRoot>/game/saves. */
     val savesRoot: String,
-    /** Tujuan ikon game yang diekspor hook. */
     val thumbOut: String,
     val major: Int,
     val cheatEnabled: Boolean = true,
-    /** 0 = otomatis. */
     val fps: Int = 0,
+    val perf: Int = 1,
     val themeId: Int = 0,
     val amoled: Boolean = false,
     val lang: String = "id",
@@ -33,6 +30,7 @@ data class GameLaunchArgs(
         .putExtra(K_MAJOR, major)
         .putExtra(K_CHEAT, cheatEnabled)
         .putExtra(K_FPS, fps)
+        .putExtra(K_PERF, perf)
         .putExtra(K_THEME, themeId)
         .putExtra(K_AMOLED, amoled)
         .putExtra(K_LANG, lang)
@@ -48,6 +46,7 @@ data class GameLaunchArgs(
         private const val K_MAJOR = "major"
         private const val K_CHEAT = "cheat"
         private const val K_FPS = "fps"
+        private const val K_PERF = "perf"
         private const val K_THEME = "theme"
         private const val K_AMOLED = "amoled"
         private const val K_LANG = "lang"
@@ -66,6 +65,7 @@ data class GameLaunchArgs(
                 major = intent.getIntExtra(K_MAJOR, 8),
                 cheatEnabled = intent.getBooleanExtra(K_CHEAT, true),
                 fps = intent.getIntExtra(K_FPS, 0),
+                perf = intent.getIntExtra(K_PERF, 1),
                 themeId = intent.getIntExtra(K_THEME, 0),
                 amoled = intent.getBooleanExtra(K_AMOLED, false),
                 lang = intent.getStringExtra(K_LANG) ?: "id",
