@@ -68,6 +68,9 @@ interface Str {
     val disclaimer: String
     val expand: String
     val collapse: String
+    val reportTitle: String
+    val reportDesc: String
+    val reportBtn: String
 
     val hudMenuTitle: String
     val hudConnected: String
@@ -222,6 +225,9 @@ Aturan ini bisa berubah sewaktu-waktu bersama pembaruan aplikasi. Terus memakai 
     override val disclaimer = "Ren'Play tidak berafiliasi dengan proyek Ren'Py. Semua merek dagang adalah milik pemiliknya masing-masing."
     override val expand = "Tampilkan"
     override val collapse = "Sembunyikan"
+    override val reportTitle = "Laporkan Bug"
+    override val reportDesc = "Menemukan error atau game yang tidak bisa jalan? Laporkan lewat halaman devlog kami."
+    override val reportBtn = "Buka halaman laporan"
 
     override val hudMenuTitle = "Menu Cheat"
     override val hudConnected = "● terhubung"
@@ -362,6 +368,9 @@ These rules may change at any time along with app updates. Continuing to use the
     override val disclaimer = "Ren'Play is not affiliated with the Ren'Py project. All trademarks belong to their respective owners."
     override val expand = "Show"
     override val collapse = "Hide"
+    override val reportTitle = "Report a Bug"
+    override val reportDesc = "Found an error or a game that won't run? Report it on our devlog page."
+    override val reportBtn = "Open report page"
 
     override val hudMenuTitle = "Cheat Menu"
     override val hudConnected = "● connected"
