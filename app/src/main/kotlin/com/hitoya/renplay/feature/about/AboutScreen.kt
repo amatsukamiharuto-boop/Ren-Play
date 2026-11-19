@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Text
@@ -25,6 +26,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -36,9 +38,12 @@ private val PaperBg = Color(0xFFF7F7F7)
 private val PaperInk = Color(0xFF0A0A0A)
 private val PaperDim = Color(0xFF55595F)
 
+private const val REPORT_URL = "https://hitoya-interactive-devlogs.vercel.app"
+
 @Composable
 fun AboutScreen() {
     val s = LocalStr.current
+    val uriHandler = LocalUriHandler.current
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -72,6 +77,22 @@ fun AboutScreen() {
 
         Expandable(s.tosTitle, s.tosBody, s.expand, s.collapse, startOpen = false)
         Expandable(s.licensesTitle, s.licensesBody, s.expand, s.collapse, startOpen = false)
+
+        Card(
+            colors = CardDefaults.cardColors(containerColor = Neon.Surface),
+            border = BorderStroke(1.dp, Neon.Outline),
+            shape = RoundedCornerShape(14.dp),
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(s.reportTitle, color = Neon.Cyan, fontWeight = FontWeight.SemiBold)
+                Text(s.reportDesc, color = Neon.Dim, fontSize = 12.sp)
+                Button(
+                    onClick = { runCatching { uriHandler.openUri(REPORT_URL) } },
+                    modifier = Modifier.fillMaxWidth(),
+                ) { Text(s.reportBtn) }
+            }
+        }
 
         Text(s.disclaimer, color = Neon.Dim, fontSize = 11.sp)
         Spacer(Modifier.height(24.dp))
