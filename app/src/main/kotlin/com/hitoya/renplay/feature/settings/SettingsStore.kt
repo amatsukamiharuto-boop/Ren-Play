@@ -18,6 +18,7 @@ data class AppSettings(
     val perf: Int = 1,
     val holdSkip: Boolean = true,
     val holdMs: Int = 450,
+    val onboardingDone: Boolean = false,
 ) {
     companion object {
         fun defaultLang(): String = if (Locale.getDefault().language in setOf("in", "id")) "id" else "en"
@@ -44,6 +45,7 @@ class SettingsStore @Inject constructor(@ApplicationContext ctx: Context) {
             perf = prefs.getInt("perf", d.perf).coerceIn(0, 2),
             holdSkip = prefs.getBoolean("holdSkip", d.holdSkip),
             holdMs = prefs.getInt("holdMs", d.holdMs),
+            onboardingDone = prefs.getBoolean("onboardingDone", d.onboardingDone),
         )
     }
 
@@ -60,6 +62,7 @@ class SettingsStore @Inject constructor(@ApplicationContext ctx: Context) {
             .putInt("perf", n.perf)
             .putBoolean("holdSkip", n.holdSkip)
             .putInt("holdMs", n.holdMs)
+            .putBoolean("onboardingDone", n.onboardingDone)
             .apply()
     }
 }

@@ -20,6 +20,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -32,6 +33,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.hitoya.renplay.ui.i18n.LocalOnb
 import com.hitoya.renplay.ui.i18n.LocalStr
 import com.hitoya.renplay.ui.theme.AccentTheme
 import com.hitoya.renplay.ui.theme.Neon
@@ -39,6 +41,7 @@ import com.hitoya.renplay.ui.theme.Neon
 @Composable
 fun SettingsScreen(vm: SettingsViewModel) {
     val s = LocalStr.current
+    val o = LocalOnb.current
     val st by vm.settings.collectAsState()
 
     Column(
@@ -116,6 +119,13 @@ fun SettingsScreen(vm: SettingsViewModel) {
                 }
             }
             Text(s.fpsNote, color = Neon.Dim, fontSize = 11.sp)
+        }
+
+        Section(o.replayTitle) {
+            Text(o.replayDesc, color = Neon.Dim, fontSize = 11.sp)
+            OutlinedButton(onClick = { vm.setOnboardingDone(false) }, modifier = Modifier.fillMaxWidth()) {
+                Text(o.replayBtn)
+            }
         }
 
         Spacer(Modifier.height(24.dp))

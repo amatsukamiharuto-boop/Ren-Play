@@ -21,4 +21,5 @@ class SettingsViewModel @Inject constructor(
     fun setPerf(level: Int) = store.update { it.copy(perf = level.coerceIn(0, 2)) }
     fun setHoldSkip(on: Boolean) = store.update { it.copy(holdSkip = on) }
     fun setHoldMs(ms: Int) = store.update { it.copy(holdMs = ms.coerceIn(250, 1000)) }
+    fun setOnboardingDone(done: Boolean) = store.update { it.copy(onboardingDone = done) }
 }

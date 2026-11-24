@@ -52,6 +52,8 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import com.hitoya.renplay.feature.library.data.GameEntity
+import com.hitoya.renplay.feature.onboarding.Tip
+import com.hitoya.renplay.ui.i18n.LocalOnb
 import com.hitoya.renplay.ui.i18n.LocalStr
 import com.hitoya.renplay.ui.i18n.Str
 import com.hitoya.renplay.ui.theme.Neon
@@ -133,6 +135,7 @@ private fun GameCard(
     onRuntime: (Int) -> Unit,
     onRemove: () -> Unit,
 ) {
+    val o = LocalOnb.current
     var menu by remember { mutableStateOf(false) }
     val thumb = remember(game.thumbPath, tick) { loadThumb(game.thumbPath) }
 
@@ -166,7 +169,9 @@ private fun GameCard(
                     Text(game.path, color = Neon.Dim, fontSize = 10.sp, maxLines = 1)
                 }
                 Box {
-                    IconButton(onClick = { menu = true }) { Icon(Icons.Default.MoreVert, contentDescription = null, tint = Neon.Dim) }
+                    Tip(o.tipMore) {
+                        IconButton(onClick = { menu = true }) { Icon(Icons.Default.MoreVert, contentDescription = o.tipMore, tint = Neon.Dim) }
+                    }
                     DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                         DropdownMenuItem(text = { Text(s.runtimeAuto) }, onClick = { menu = false; onRuntime(0) })
                         DropdownMenuItem(text = { Text(s.runtime7) }, onClick = { menu = false; onRuntime(7) })

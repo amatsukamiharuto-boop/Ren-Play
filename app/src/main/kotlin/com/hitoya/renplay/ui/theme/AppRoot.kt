@@ -4,6 +4,7 @@ import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -41,15 +42,19 @@ import com.hitoya.renplay.feature.about.AboutScreen
 import com.hitoya.renplay.feature.library.LibraryScreen
 import com.hitoya.renplay.feature.library.LibraryViewModel
 import com.hitoya.renplay.feature.library.UiMessage
+import com.hitoya.renplay.feature.onboarding.OnboardingScreen
+import com.hitoya.renplay.feature.onboarding.Tip
 import com.hitoya.renplay.feature.settings.SettingsScreen
 import com.hitoya.renplay.feature.settings.SettingsViewModel
+import com.hitoya.renplay.ui.i18n.LocalOnb
 import com.hitoya.renplay.ui.i18n.LocalStr
+import com.hitoya.renplay.ui.i18n.onboardingFor
 import com.hitoya.renplay.ui.i18n.render
 import com.hitoya.renplay.ui.i18n.strFor
 import com.hitoya.renplay.ui.theme.Neon
 import com.hitoya.renplay.ui.theme.RenPlayTheme
 
-/** Tiga tab utama: Pustaka, Pengaturan, Tentang. */
+/** Tiga tab utama: Pustaka, Pengaturan, Tentang. Panduan awal tampil sebagai lapisan di atasnya. */
 @Composable
 fun AppRoot() {
     val ctx = LocalContext.current
@@ -63,8 +68,9 @@ fun AppRoot() {
     key(settings.themeId, settings.amoled) {
         Neon.apply(settings.themeId, settings.amoled)
         val s = strFor(settings.lang)
+        val o = onboardingFor(settings.lang)
         RenPlayTheme {
-            CompositionLocalProvider(LocalStr provides s) {
+            CompositionLocalProvider(LocalStr provides s, LocalOnb provides o) {
                 val snackbar = remember { SnackbarHostState() }
                 val message by libraryVm.message.collectAsState()
                 val pickFolder = rememberFolderPicker { libraryVm.onFolderPicked(it) }
@@ -98,53 +104,61 @@ fun AppRoot() {
                     )
                 }
 
-                Scaffold(
-                    containerColor = Neon.Bg,
-                    snackbarHost = { SnackbarHost(snackbar) },
-                    floatingActionButton = {
-                        if (tab == 0) {
-                            ExtendedFloatingActionButton(
-                                onClick = { if (StorageAccess.hasAccess(ctx)) pickFolder() else showStorage = true },
-                                icon = { Icon(Icons.Default.Add, contentDescription = null) },
-                                text = { Text(s.addFolder) },
-                                containerColor = Neon.Cyan,
-                                contentColor = Color.Black,
-                            )
+                Box(Modifier.fillMaxSize()) {
+                    Scaffold(
+                        containerColor = Neon.Bg,
+                        snackbarHost = { SnackbarHost(snackbar) },
+                        floatingActionButton = {
+                            if (tab == 0) {
+                                Tip(o.tipAddGame) {
+                                    ExtendedFloatingActionButton(
+                                        onClick = { if (StorageAccess.hasAccess(ctx)) pickFolder() else showStorage = true },
+                                        icon = { Icon(Icons.Default.Add, contentDescription = null) },
+                                        text = { Text(s.addFolder) },
+                                        containerColor = Neon.Cyan,
+                                        contentColor = Color.Black,
+                                    )
+                                }
+                            }
+                        },
+                        bottomBar = {
+                            NavigationBar(containerColor = Neon.Surface) {
+                                val colors = NavigationBarItemDefaults.colors(
+                                    selectedIconColor = Color.Black,
+                                    selectedTextColor = Neon.Cyan,
+                                    indicatorColor = Neon.Cyan,
+                                    unselectedIconColor = Neon.Dim,
+                                    unselectedTextColor = Neon.Dim,
+                                )
+                                NavigationBarItem(
+                                    selected = tab == 0, onClick = { tab = 0 }, colors = colors,
+                                    icon = { Icon(Icons.Default.Home, contentDescription = null) },
+                                    label = { Text(s.navLibrary) },
+                                )
+                                NavigationBarItem(
+                                    selected = tab == 1, onClick = { tab = 1 }, colors = colors,
+                                    icon = { Icon(Icons.Default.Settings, contentDescription = null) },
+                                    label = { Text(s.navSettings) },
+                                )
+                                NavigationBarItem(
+                                    selected = tab == 2, onClick = { tab = 2 }, colors = colors,
+                                    icon = { Icon(Icons.Default.Info, contentDescription = null) },
+                                    label = { Text(s.navAbout) },
+                                )
+                            }
+                        },
+                    ) { pad ->
+                        Box(Modifier.padding(pad)) {
+                            when (tab) {
+                                0 -> LibraryScreen(libraryVm)
+                                1 -> SettingsScreen(settingsVm)
+                                else -> AboutScreen()
+                            }
                         }
-                    },
-                    bottomBar = {
-                        NavigationBar(containerColor = Neon.Surface) {
-                            val colors = NavigationBarItemDefaults.colors(
-                                selectedIconColor = Color.Black,
-                                selectedTextColor = Neon.Cyan,
-                                indicatorColor = Neon.Cyan,
-                                unselectedIconColor = Neon.Dim,
-                                unselectedTextColor = Neon.Dim,
-                            )
-                            NavigationBarItem(
-                                selected = tab == 0, onClick = { tab = 0 }, colors = colors,
-                                icon = { Icon(Icons.Default.Home, contentDescription = null) },
-                                label = { Text(s.navLibrary) },
-                            )
-                            NavigationBarItem(
-                                selected = tab == 1, onClick = { tab = 1 }, colors = colors,
-                                icon = { Icon(Icons.Default.Settings, contentDescription = null) },
-                                label = { Text(s.navSettings) },
-                            )
-                            NavigationBarItem(
-                                selected = tab == 2, onClick = { tab = 2 }, colors = colors,
-                                icon = { Icon(Icons.Default.Info, contentDescription = null) },
-                                label = { Text(s.navAbout) },
-                            )
-                        }
-                    },
-                ) { pad ->
-                    Box(Modifier.padding(pad)) {
-                        when (tab) {
-                            0 -> LibraryScreen(libraryVm)
-                            1 -> SettingsScreen(settingsVm)
-                            else -> AboutScreen()
-                        }
+                    }
+
+                    if (!settings.onboardingDone) {
+                        OnboardingScreen(onFinish = { settingsVm.setOnboardingDone(true) })
                     }
                 }
             }
