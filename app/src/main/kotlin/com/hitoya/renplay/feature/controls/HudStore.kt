@@ -8,13 +8,13 @@ import androidx.compose.runtime.setValue
 import org.json.JSONObject
 import java.io.File
 
-/** Tombol virtual untuk shortcut Ren'Py desktop. */
-enum class VKey(val id: String, val label: String, val keyCode: Int, val hold: Boolean) {
-    CTRL("ctrl", "Ctrl", KeyEvent.KEYCODE_CTRL_LEFT, true),
-    ESC("esc", "Esc", KeyEvent.KEYCODE_ESCAPE, false),
-    HIDE("hide", "H", KeyEvent.KEYCODE_H, false),
-    ROLLBACK("rollback", "Back", KeyEvent.KEYCODE_PAGE_UP, false),
-    SKIP_TOGGLE("tab", "Tab", KeyEvent.KEYCODE_TAB, false),
+/** Tombol layar. SKIP ditahan lewat hook (keyCode tidak dipakai); sisanya dikirim sebagai tombol keyboard ke SDL. */
+enum class VKey(val id: String, val label: String, val keyCode: Int) {
+    ENTER("enter", "Enter", KeyEvent.KEYCODE_ENTER),
+    SKIP("skip", "Skip", 0),
+    ROLLBACK("rollback", "Back", KeyEvent.KEYCODE_PAGE_UP),
+    HIDE("hide", "H", KeyEvent.KEYCODE_H),
+    ESC("esc", "Esc", KeyEvent.KEYCODE_ESCAPE),
 }
 
 /** Posisi sebagai pecahan layar (0..1) agar tetap benar di ukuran layar berbeda. */
@@ -24,16 +24,16 @@ data class HudLayout(
     val opacity: Float = 0.55f,
     val scale: Float = 1f,
     val keysVisible: Boolean = true,
-    val trigger: KeyPos = KeyPos(0.01f, 0.40f),
+    val trigger: KeyPos = KeyPos(0.03f, 0.03f),
     val keys: Map<String, KeyPos> = defaultKeys(),
 ) {
     companion object {
         fun defaultKeys(): Map<String, KeyPos> = mapOf(
-            VKey.CTRL.id to KeyPos(0.03f, 0.78f),
-            VKey.ESC.id to KeyPos(0.92f, 0.03f),
-            VKey.HIDE.id to KeyPos(0.92f, 0.78f),
-            VKey.ROLLBACK.id to KeyPos(0.85f, 0.78f),
-            VKey.SKIP_TOGGLE.id to KeyPos(0.10f, 0.78f),
+            VKey.ENTER.id to KeyPos(0.92f, 0.62f),
+            VKey.SKIP.id to KeyPos(0.92f, 0.46f),
+            VKey.ROLLBACK.id to KeyPos(0.92f, 0.30f),
+            VKey.HIDE.id to KeyPos(0.92f, 0.14f),
+            VKey.ESC.id to KeyPos(0.92f, 0.02f),
         )
     }
 }
@@ -61,6 +61,7 @@ class HudStore(context: Context) {
             val keysObj = o.optJSONObject("keys")
             val keys = HudLayout.defaultKeys().toMutableMap()
             if (keysObj != null) for (k in keysObj.keys()) {
+                if (k !in keys) continue
                 val p = keysObj.getJSONObject(k)
                 keys[k] = KeyPos(p.getDouble("x").toFloat(), p.getDouble("y").toFloat())
             }
